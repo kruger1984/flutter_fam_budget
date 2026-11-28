@@ -1,207 +1,159 @@
-# 🚀 Flutter Template Quick Start Guide
+# 💰 Family Budget
 
-This guide will walk you through setting up your project using this boilerplate. Follow these steps in order to rename the project, generate features, and manage assets.
+A Flutter mobile app for managing a shared family budget. Family members join a common workspace, keep track of their accounts and record income, expenses and transfers in one place.
 
----
-
-## 📋 Prerequisites
-
-Before starting, ensure you have the following installed:
-- **Flutter SDK** (3.x recommended)
-- **Dart SDK**
-- **LCOV** (Optional, for test coverage reports)
-    - macOS: `brew install lcov`
-    - Linux: `sudo apt-get install lcov`
+> 🚧 **Work in progress.** Accounts, categories and transactions are done. Budget analytics, savings goals and the learning section are on the way.
 
 ---
 
-## 🏁 Step 1: Clone and Setup
+## 📱 Screenshots
 
-First, clone the repository and navigate to the project root:
+| Sign in | Family | Home | Transactions |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/1.png" width="200" alt="Sign in screen"> | <img src="docs/4.png" width="200" alt="Family selection screen"> | <img src="docs/2.png" width="200" alt="Home screen with accounts"> | <img src="docs/3.png" width="200" alt="Account transactions screen"> |
 
-```bash
-git clone <your-repo-url> my_new_app
-cd my_new_app
-chmod +x scripts/setup.sh
-./scripts/setup.sh
+---
+
+## ✨ Features
+
+- **Authentication**: email/password and Google Sign-In (Sign in with Apple is also supported).
+- **Families**: create a family, join one with an invite code, or switch between your families.
+- **Accounts**: multiple accounts with their own currencies (UAH, USD, …) and live balances.
+- **Categories**: a two-level tree of categories and subcategories with icons and colors.
+- **Transactions**: record expenses, income and transfers between accounts, and edit them afterwards.
+- **Subscriptions**: in-app purchases for premium access.
+- **Localization**: Ukrainian by default, English supported.
+
+### 🗺 Roadmap
+
+- [ ] Budget and analytics
+- [ ] Savings goals and planning
+- [ ] Academy (financial literacy content)
+
+---
+
+## 🛠 Tech Stack
+
+| Area | Packages |
+|---|---|
+| State management & DI | `flutter_riverpod`, `riverpod_annotation`, `riverpod_generator` |
+| Routing | `go_router` |
+| Networking | `dio`, `talker_dio_logger` |
+| Models & JSON | `freezed`, `json_serializable` |
+| Storage & cache | `shared_preferences`, `flutter_secure_storage`, file cache via `path_provider` |
+| Auth | `google_sign_in`, `sign_in_with_apple` |
+| Payments | `in_app_purchase` |
+| Analytics & logging | `firebase_analytics`, `talker_flutter` |
+| Localization | `slang`, `flutter_localizations` |
+| UI | `heroicons`, `toastification` |
+| Testing | `flutter_test`, `mocktail`, `http_mock_adapter` |
+
+---
+
+## 🏗 Architecture
+
+The project follows a **Feature-First Architecture** with Riverpod. Each feature is isolated and contains its own models, repository, providers and widgets. See [ARCHITECTURE.md](ARCHITECTURE.md) for the full set of rules.
+
+```text
+lib/
+├── core/        # Infrastructure: API client, cache, config, router, services
+├── features/    # account, auth, category, family, goal, home, payment, transaction
+│   └── <feature>/
+│       ├── models/       # Freezed data classes
+│       ├── repository/   # API calls and caching
+│       ├── providers/    # Riverpod notifiers (state & business logic)
+│       ├── widgets/      # Feature-specific UI
+│       └── <feature>_screen.dart
+├── shared/      # Reusable UI: themes and widgets
+└── i18n/        # slang translation files
 ```
 
 ---
 
-## 🔄 Step 2: Rename the Project
+## 🚀 Getting Started
 
-Use the production-ready shell script to change the app name and package ID (bundle identifier) across all platforms (Android, iOS, Web, Desktop).
+### Prerequisites
 
-**Command:**
+- Flutter SDK (Dart `^3.11.1`)
+- A running instance of the Family Budget backend API
+- Firebase project configuration for Android/iOS
+- LCOV (optional, for HTML coverage reports)
+
+### Install and run
+
 ```bash
-# Usage: ./scripts/rename.sh "Display Name" com.company.app
-chmod +x scripts/rename.sh
-./scripts/rename.sh "My Amazing App" com.mycompany.amazingapp
-```
-
-**What this does:**
-- Updates `pubspec.yaml` name and description.
-- Changes Android `applicationId`, `namespace`, and folder structure.
-- Updates iOS/macOS Bundle IDs and App Names in `Info.plist`.
-- Refactors all Dart imports to use the new package name.
-- Cleans up old directories safely.
-
----
-
-## 🛠 Step 3: Generate a New Feature
-
-Follow the **Feature-First Architecture** by generating a new module. Our custom Dart script creates the entire folder structure and boilerplate code.
-
-**Command:**
-```bash
-# Usage: dart run scripts/generate.dart feature <name>
-dart run scripts/generate.dart feature auth
-```
-
-**Folder structure created:**
-- `lib/features/auth/auth_screen.dart` (UI)
-- `lib/features/auth/providers/auth_provider.dart` (Logic)
-- `lib/features/auth/repository/auth_repository.dart` (Data)
-- `lib/features/auth/models/auth_model.dart` (Model)
-
----
-
-## 🧩 Step 4: Generate a Core Service
-
-Generate a core service under `lib/core/services/` (Riverpod + Talker boilerplate).
-
-**Command:**
-```bash
-# Usage: dart run scripts/generate.dart service <name>
-dart run scripts/generate.dart service auth
-```
-
-**File created:**
-- `lib/core/services/auth_service.dart`
-
-**Note (legacy):**
-- You can still run `dart run scripts/generate_service.dart auth`, but it now forwards to the unified generator.
-
----
-
-## ⚡ Step 5: Code Generation
-
-Since we use `freezed` and `riverpod_generator`, you must run the build runner to generate the `.g.dart` and `.freezed.dart` files.
-
-**Command:**
-```bash
-# Run once
+git clone https://github.com/kruger1984/flutter_fam_budget.git
+cd flutter_fam_budget
+flutter pub get
 dart run build_runner build -d
-
-# Or watch for changes
-dart run build_runner watch -d
+flutter run --dart-define=API_BASE_URL=https://api.yourdomain.com/
 ```
+
+### Environment variables
+
+Configuration is passed with `--dart-define`:
+
+| Variable | Description |
+|---|---|
+| `API_BASE_URL` | Base URL of the backend API |
+| `DEV_AUTH_TOKEN` | Optional. A token for skipping sign-in during development |
+
+In Android Studio / IntelliJ, add them under **Run → Edit Configurations… → Additional run args**.
 
 ---
 
-## 🎨 Step 6: Generate App Icons
+## 🧑‍💻 Development
 
-Ensure you have a source icon (recommended 1024x1024px) at the path specified in `flutter_launcher_icons.yaml`.
+### Code generation
 
-**Command:**
+`freezed`, `json_serializable` and `riverpod_generator` need generated files:
+
 ```bash
-chmod +x scripts/generate_icons.sh
-./scripts/generate_icons.sh
+dart run build_runner build -d   # once
+dart run build_runner watch -d   # on every change
 ```
 
----
+### Generating a new feature or service
 
-## 🧪 Step 7: Testing and Coverage
-
-Run your tests and generate an HTML coverage report to see which parts of your code are tested.
-
-**Commands:**
 ```bash
-chmod +x scripts/run_tests.sh
-
-# Run all tests with HTML report
-./scripts/run_tests.sh
-
-# Run tests for a specific feature without coverage
-./scripts/run_tests.sh --target test/features/auth/ --no-coverage
+dart run scripts/generate.dart feature <name>   # lib/features/<name>/...
+dart run scripts/generate.dart service <name>   # lib/core/services/<name>_service.dart
 ```
 
-The HTML report will be available at `coverage/html/index.html`.
+### Localization
 
----
+Translations live in `lib/i18n/` (`strings.i18n.json` is the Ukrainian base, `strings_en.i18n.json` is English). After editing them, regenerate the classes:
 
-## 🌐 Step 8: Environment Configuration
+```bash
+dart run slang
+```
 
-The project uses `--dart-define` to manage environment variables like API URLs. This allows you to switch between Dev and Prod environments without changing the code.
-
-### ⚙️ Setting up Android Studio / IntelliJ
-1. Click on the **Main.dart** dropdown (near the Run button) -> **Edit Configurations...**.
-2. In the **Additional run args** field, paste:
-   ```text
-   --dart-define=API_BASE_URL=[https://api.yourdomain.com/](https://api.yourdomain.com/)
-   ```
-
----
-
-## 🌍 Localization (i18n)
-
-This project uses [slang](https://pub.dev/packages/slang) for strict, type-safe translations and standard `flutter_localizations` for system widgets.
-
-### Managing Languages (CLI)
-
-We provide a handy script to easily set up or add new languages to your project. Run the following command in your terminal:
+To add a new language:
 
 ```bash
 dart run scripts/add_language.dart
 ```
 
-* **First run:** The script will ask for your base language code (e.g., `en`, `uk`) and set up the initial configuration and base translation file.
-* **Subsequent runs:** It will ask for a new language code, generate the corresponding translation file, and update the classes automatically.
-
-### How to manually update translations:
-
-1. Open the JSON translation files located in `lib/i18n/`.
-2. Add or modify your key-value pairs in the base file (`strings.i18n.json`) and corresponding locale files (e.g., `strings_uk.i18n.json`).
-3. Run the slang generator to update the Dart classes:
+### App icons
 
 ```bash
-dart run slang watch
+./scripts/generate_icons.sh
 ```
 
-### Usage in code:
+### Testing
 
-**Inside UI Widgets (Reactive to locale changes):**
-```dart
-@override
-Widget build(BuildContext context) {
-  final t = Translations.of(context);
-  
-  return Text(t.home.title); // Remember to return the widget!
-}
-```
+```bash
+flutter test
 
-**Inside Business Logic / Providers (No BuildContext required):**
-```dart
-// Access the global 't' variable generated by slang
-final errorMessage = t.errors.network;
+# With an HTML coverage report (coverage/html/index.html)
+./scripts/test_generator.sh
+
+# A single feature, without coverage
+./scripts/test_generator.sh --target test/features/transaction/ --no-coverage
 ```
 
 ---
 
-## 📂 Project Structure Overview
+## 📄 License
 
-- **lib/core**: Global infrastructure (API clients, cache, logging via Talker).
-- **lib/shared**: Reusable UI components (Theme, buttons, custom dialogs via Toastification).
-- **lib/features**: Business logic isolated by domain.
-- **scripts/**: Automation tools for development.
-
----
-
-## ✅ Final Verification
-
-After all steps, verify the app status:
-1. `flutter clean`
-2. `flutter pub get`
-3. `flutter run`
-
-**Happy Coding!** 🚀
+This project is licensed under the MIT License. See [LICENSE.md](LICENSE.md) for details.

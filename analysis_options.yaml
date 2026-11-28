@@ -13,6 +13,9 @@ analyzer:
   exclude:
     - lib/old_services/**
     - scripts/**
+    - build/**
+    - android/**
+    - ios/**
 
 linter:
   # The lint rules applied to this project can be customized in the
