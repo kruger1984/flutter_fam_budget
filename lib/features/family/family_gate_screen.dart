@@ -1,5 +1,6 @@
 import 'package:family_budget/core/services/notification_service.dart';
 import 'package:family_budget/features/family/providers/family_pod.dart';
+import 'package:family_budget/shared/widgets/connection_error_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -54,6 +55,16 @@ class _FamilyGateScreenState extends ConsumerState<FamilyGateScreen> {
 
     final isLoading = familyState.isLoading;
 
+    if (familiesListState.hasError) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Твоя сім\'я'), centerTitle: true),
+        body: ConnectionErrorView(
+          isLoading: familiesListState.isLoading,
+          onRetry: () => ref.invalidate(userFamiliesListProvider),
+        ),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(title: const Text('Твоя сім\'я'), centerTitle: true),
       body: SingleChildScrollView(
@@ -64,7 +75,7 @@ class _FamilyGateScreenState extends ConsumerState<FamilyGateScreen> {
           children: [
             familiesListState.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Text('Помилка завантаження списку: $e'),
+              error: (_, _) => const SizedBox.shrink(),
               data: (families) {
                 if (families.isEmpty) return const SizedBox.shrink();
 

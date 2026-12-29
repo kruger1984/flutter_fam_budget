@@ -71,8 +71,14 @@ class AppDrawer extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.exit_to_app, color: Colors.red),
             title: const Text('Вийти', style: TextStyle(color: Colors.red)),
-            onTap: () {
-              ref.read(authProvider.notifier).logout();
+            onTap: () async {
+              showDialog<void>(
+                context: context,
+                barrierDismissible: false,
+                builder: (_) => const PopScope(canPop: false, child: Center(child: CircularProgressIndicator())),
+              );
+              await ref.read(authProvider.notifier).logout();
+              if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
             },
           ),
         ],

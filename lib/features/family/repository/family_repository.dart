@@ -22,7 +22,7 @@ class FamilyRepository {
 
   Future<Family> create(String name) async {
     try {
-      final response = await _api.post(path: 'families', body: {'name': name});
+      final response = await _api.post(path: 'v1/families', body: {'name': name});
       final Map<String, dynamic> data = response['data'];
       final family = Family.fromJson(data);
 
@@ -48,7 +48,7 @@ class FamilyRepository {
 
     try {
       _talker.debug('🏠 request get user families from API');
-      final response = await _api.get(path: 'families');
+      final response = await _api.get(path: 'v1/families');
       final List<dynamic> data = response['data'];
 
       await _cache.putRaw(namespace: 'families', key: 'user_families_list', value: jsonEncode(data), ttl: Duration(hours: 24));
@@ -62,7 +62,7 @@ class FamilyRepository {
 
   Future<Family> join(String code) async {
     try {
-      final response = await _api.post(path: 'families/join', body: {'code': code});
+      final response = await _api.post(path: 'v1/families/join', body: {'code': code});
       final Map<String, dynamic> data = response['data'];
       final family = Family.fromJson(data);
 
@@ -90,7 +90,7 @@ class FamilyRepository {
     try {
       _talker.debug('🏠 Requesting detailed family data for ID: $id');
 
-      final response = await _api.get(path: 'families/$id');
+      final response = await _api.get(path: 'v1/families/$id');
       final Map<String, dynamic> data = response['data'];
 
       return Family.fromJson(data);

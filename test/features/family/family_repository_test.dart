@@ -68,7 +68,7 @@ void main() {
 
     when(
       () => mockApi.post(
-        path: 'families',
+        path: 'v1/families',
         body: any(named: 'body'),
       ),
     ).thenAnswer((_) async => mockJsonResponse);
@@ -114,7 +114,7 @@ void main() {
       ],
     };
 
-    when(() => mockApi.get(path: 'families')).thenAnswer((_) async => mockJsonResponse);
+    when(() => mockApi.get(path: 'v1/families')).thenAnswer((_) async => mockJsonResponse);
 
     // 2. ACT
     final result = await repository.getList();
@@ -148,7 +148,7 @@ void main() {
       },
     };
 
-    when(() => mockApi.post(path: 'families/join', body: {'code': inviteCode})).thenAnswer((_) async => mockJsonResponse);
+    when(() => mockApi.post(path: 'v1/families/join', body: {'code': inviteCode})).thenAnswer((_) async => mockJsonResponse);
 
     when(
       () => mockCache.putRaw(
@@ -174,9 +174,9 @@ void main() {
     const inviteCode = 'WRONG-CODE';
 
     final dioError = DioException(
-      requestOptions: RequestOptions(path: 'families/join'),
+      requestOptions: RequestOptions(path: 'v1/families/join'),
       response: Response(
-        requestOptions: RequestOptions(path: 'families/join'),
+        requestOptions: RequestOptions(path: 'v1/families/join'),
         statusCode: 410,
         data: {'message': 'Invalid code'},
       ),
@@ -185,7 +185,7 @@ void main() {
 
     when(
       () => mockApi.post(
-        path: 'families/join',
+        path: 'v1/families/join',
         body: any(named: 'body'),
       ),
     ).thenThrow(dioError);
@@ -216,7 +216,7 @@ void main() {
     };
 
     // Мокаємо запит до конкретного ID
-    when(() => mockApi.get(path: 'families/$familyId')).thenAnswer((_) async => mockJsonResponse);
+    when(() => mockApi.get(path: 'v1/families/$familyId')).thenAnswer((_) async => mockJsonResponse);
 
     // 2. ACT
     final result = await repository.getFamily(familyId);

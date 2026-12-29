@@ -58,7 +58,7 @@ void main() {
 
       when(
         () => mockApi.put(
-          path: 'categories/$categoryId',
+          path: 'v1/categories/$categoryId',
           data: any(named: 'data'),
         ),
       ).thenAnswer((_) async => mockJsonResponse);
@@ -71,7 +71,7 @@ void main() {
       expect(result.parentId, isNull);
 
       verify(() => mockApi.put(
-        path: 'categories/$categoryId',
+        path: 'v1/categories/$categoryId',
         data: {
           'name': updatedName,
           'icon': 'heroicon-o-truck',
@@ -93,7 +93,7 @@ void main() {
 
       when(
         () => mockApi.put(
-          path: 'categories/$categoryId',
+          path: 'v1/categories/$categoryId',
           data: any(named: 'data'),
         ),
       ).thenAnswer((_) async => mockJsonResponse);
@@ -107,7 +107,7 @@ void main() {
       final captured =
           verify(
                 () => mockApi.put(
-                  path: 'categories/$categoryId',
+                  path: 'v1/categories/$categoryId',
                   data: captureAny(named: 'data'),
                 ),
               ).captured.single
@@ -129,7 +129,7 @@ void main() {
 
       when(
         () => mockApi.put(
-          path: 'categories/$categoryId',
+          path: 'v1/categories/$categoryId',
           data: any(named: 'data'),
         ),
       ).thenAnswer((_) async => mockJsonResponse);
@@ -139,7 +139,7 @@ void main() {
       expect(result.icon, isNull);
 
       verify(() => mockApi.put(
-        path: 'categories/$categoryId',
+        path: 'v1/categories/$categoryId',
         data: {
           'name': updatedName,
           'icon': null,
