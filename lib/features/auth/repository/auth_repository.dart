@@ -69,7 +69,7 @@ class AuthRepository {
         throw ApiException('Google access token is empty', 0);
       }
 
-      return loginWithSocialToken(provider: 'google', token: accessToken);
+      return await loginWithSocialToken(provider: 'google', token: accessToken);
     } on ApiException {
       rethrow;
     } catch (e, st) {

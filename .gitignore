@@ -50,3 +50,6 @@ PLAN.md
 # Generated Files
 *.g.dart
 *.freezed.dart
+
+# Claude Code personal settings
+.claude/settings.local.json
