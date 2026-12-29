@@ -260,4 +260,21 @@ void main() {
       verifyNever(() => mockCache.remove(namespace: 'transactions', key: 'account_null'));
     });
   });
+
+  test('getList(refresh: true) повинен оминути кеш і очистити кеш рахунків', () async {
+    when(() => mockCache.getRaw(namespace: 'transactions', key: 'family_$familyId')).thenAnswer((_) async => '[]');
+    when(() => mockApi.get(path: 'v1/transactions')).thenAnswer(
+      (_) async => {
+        "data": [
+          {"id": 101, "user_id": 1, "account_id": 1, "target_account_id": 2, "type": "transfer", "amount": 500, "currency": "UAH"},
+        ],
+      },
+    );
+
+    final result = await repository.getList(refresh: true);
+
+    expect(result.single.id, 101);
+    verify(() => mockCache.remove(namespace: 'transactions', key: 'account_1')).called(1);
+    verify(() => mockCache.remove(namespace: 'transactions', key: 'account_2')).called(1);
+  });
 }

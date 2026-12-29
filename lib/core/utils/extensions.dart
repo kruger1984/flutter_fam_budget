@@ -7,6 +7,15 @@ extension DateTimeFormatting on DateTime {
     return DateFormat('dd.MM.yyyy').format(this);
   }
 
+  /// 'Сьогодні', 'Вчора' or '05.03.2026'.
+  String toRelativeDay({DateTime? now}) {
+    final today = now ?? DateTime.now();
+    final days = DateTime.utc(today.year, today.month, today.day).difference(DateTime.utc(year, month, day)).inDays;
+    if (days == 0) return 'Сьогодні';
+    if (days == 1) return 'Вчора';
+    return toShortDate();
+  }
+
   String toTime() {
     return DateFormat('HH:mm').format(this);
   }
@@ -14,7 +23,11 @@ extension DateTimeFormatting on DateTime {
 
 extension MoneyFormat on int {
   String toMoney(Currency currency) {
-    final amount = this / 100;
-    return '${amount.toStringAsFixed(2)} ${currency.name.toUpperCase()}';
+    final symbol = switch (currency) {
+      Currency.uah => '₴',
+      Currency.usd => r'$',
+      Currency.eur => '€',
+    };
+    return NumberFormat.currency(locale: 'uk', symbol: symbol, decimalDigits: 2).format(this / 100);
   }
 }

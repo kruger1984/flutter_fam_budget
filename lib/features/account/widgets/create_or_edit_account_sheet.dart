@@ -9,6 +9,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/helpers.dart';
 
+Future<void> showAccountSheet(BuildContext context) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+    builder: (context) => const CreateOrEditAccountSheet(),
+  );
+}
+
 class CreateOrEditAccountSheet extends ConsumerStatefulWidget {
   final Account? account;
 
@@ -134,7 +143,7 @@ class _CreateAccountSheetState extends ConsumerState<CreateOrEditAccountSheet> {
                       initialValue: _selectedType,
                       decoration: const InputDecoration(labelText: 'Тип', border: OutlineInputBorder()),
                       items: AccountType.values.map((type) {
-                        return DropdownMenuItem(value: type, child: Text(type.name.toUpperCase()));
+                        return DropdownMenuItem(value: type, child: Text(type.label));
                       }).toList(),
                       onChanged: (val) => setState(() => _selectedType = val!),
                     ),

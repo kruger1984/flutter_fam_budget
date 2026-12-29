@@ -137,6 +137,13 @@ class _CreateOrEditTransactionSheetState extends ConsumerState<CreateOrEditTrans
     final accounts = accountsAsync.value ?? [];
     final categories = categoriesAsync.value ?? [];
 
+    // Accounts may be refreshed while the form is open: keep the selection, but use the current data.
+    if (accountsAsync.hasValue) {
+      _selectedAccount = accounts.where((a) => a.id == _selectedAccount?.id).firstOrNull;
+      _targetAccount = accounts.where((a) => a.id == _targetAccount?.id).firstOrNull;
+    }
+    final accountsKey = accounts.map((a) => a.id).join(',');
+
     if (_selectedAccount == null && accounts.isNotEmpty) {
       if (widget.transaction != null) {
         _selectedAccount = accounts.where((a) => a.id == widget.transaction!.accountId).firstOrNull ?? accounts.first;
@@ -237,24 +244,31 @@ class _CreateOrEditTransactionSheetState extends ConsumerState<CreateOrEditTrans
                   ],
                 ),
                 const SizedBox(height: 16),
-                DropdownButtonFormField<Account>(
-                  initialValue: _selectedAccount,
+                DropdownButtonFormField<int>(
+                  key: ValueKey('account:$accountsKey'),
+                  isExpanded: true,
+                  initialValue: _selectedAccount?.id,
                   decoration: const InputDecoration(labelText: 'Рахунок', border: OutlineInputBorder()),
                   items: accounts.map((account) {
-                    return DropdownMenuItem(value: account, child: Text(account.name));
+                    return DropdownMenuItem(value: account.id, child: Text(account.name, overflow: TextOverflow.ellipsis));
                   }).toList(),
-                  onChanged: (val) => setState(() => _selectedAccount = val),
+                  onChanged: (val) => setState(() {
+                    _selectedAccount = accounts.where((a) => a.id == val).firstOrNull;
+                    if (_targetAccount?.id == val) _targetAccount = null;
+                  }),
                   validator: (val) => val == null ? 'Оберіть рахунок' : null,
                 ),
                 if (_type == TransactionType.transfer) ...[
                   const SizedBox(height: 16),
-                  DropdownButtonFormField<Account>(
-                    initialValue: _targetAccount,
+                  DropdownButtonFormField<int>(
+                    key: ValueKey('target:${_selectedAccount?.id}:$accountsKey'),
+                    isExpanded: true,
+                    initialValue: _targetAccount?.id,
                     decoration: const InputDecoration(labelText: 'На рахунок', border: OutlineInputBorder()),
                     items: accounts.where((a) => a.id != _selectedAccount?.id).map((account) {
-                      return DropdownMenuItem(value: account, child: Text(account.name));
+                      return DropdownMenuItem(value: account.id, child: Text(account.name, overflow: TextOverflow.ellipsis));
                     }).toList(),
-                    onChanged: (val) => setState(() => _targetAccount = val),
+                    onChanged: (val) => setState(() => _targetAccount = accounts.where((a) => a.id == val).firstOrNull),
                     validator: (val) => val == null ? 'Оберіть рахунок отримувач' : null,
                   ),
                 ] else ...[

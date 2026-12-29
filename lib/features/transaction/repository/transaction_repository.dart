@@ -145,10 +145,11 @@ class TransactionRepository {
     }
   }
 
-  Future<List<Transaction>> getList() async {
+  /// [refresh] skips the cache, so changes made by other family members are visible.
+  Future<List<Transaction>> getList({bool refresh = false}) async {
     final familyId = await _cache.getRaw(namespace: 'auth', key: 'active_family_id');
 
-    if (familyId != null) {
+    if (familyId != null && !refresh) {
       final cacheKey = 'family_$familyId';
 
       final cachedRaw = await _cache.getRaw(namespace: 'transactions', key: cacheKey) as String?;
@@ -176,7 +177,17 @@ class TransactionRepository {
         );
       }
 
-      return data.map((model) => Transaction.fromJson(model as Map<String, dynamic>)).toList();
+      final transactions = data.map((model) => Transaction.fromJson(model as Map<String, dynamic>)).toList();
+
+      if (refresh) {
+        // The lists of single accounts are cached separately and may be outdated too.
+        final accountIds = {for (final tx in transactions) ...[tx.accountId, ?tx.targetAccountId]};
+        for (final accountId in accountIds) {
+          await _cache.remove(namespace: 'transactions', key: 'account_$accountId');
+        }
+      }
+
+      return transactions;
     } catch (e, st) {
       _talker.error('TransactionRepository: failed to fetch transactions', e, st);
       rethrow;

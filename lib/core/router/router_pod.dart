@@ -94,13 +94,13 @@ GoRouter router(Ref ref) {
             routes: [GoRoute(path: '/', builder: (context, state) => const HomeScreen())],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: '/budget', builder: (context, state) => const PlaceholderScreen(title: 'Бюджет та Аналітика'))],
+            routes: [GoRoute(path: '/budget', builder: (context, state) => const PlaceholderScreen(title: 'Бюджет та аналітика', description: 'Тут буде видно, на що йдуть гроші сім\'ї.'))],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: '/goals', builder: (context, state) => const PlaceholderScreen(title: 'Цілі та Планування'))],
+            routes: [GoRoute(path: '/goals', builder: (context, state) => const PlaceholderScreen(title: 'Цілі та планування', description: 'Тут можна буде разом відкладати на спільні цілі.'))],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: '/academy', builder: (context, state) => const PlaceholderScreen(title: 'Академія'))],
+            routes: [GoRoute(path: '/academy', builder: (context, state) => const PlaceholderScreen(title: 'Академія', description: 'Тут будуть матеріали з фінансової грамотності.'))],
           ),
         ],
       ),

@@ -16,6 +16,7 @@ import 'package:family_budget/features/family/models/family.dart';
 import 'package:family_budget/features/family/models/role.dart';
 import 'package:family_budget/features/family/providers/family_pod.dart';
 import 'package:family_budget/features/family/repository/family_repository.dart';
+import 'package:family_budget/features/home/home_screen.dart';
 import 'package:family_budget/i18n/strings.g.dart';
 import 'package:family_budget/main.dart';
 import 'package:flutter/material.dart';
@@ -217,7 +218,7 @@ void main() {
       when(() => familyRepository.getFamily(1)).thenAnswer((_) async => family);
       await tester.tap(find.text('Повторити'));
       await tester.pumpAndSettle();
-      expect(find.text('Мої рахунки'), findsOneWidget);
+      expect(find.byType(HomeScreen), findsOneWidget);
     });
 
     testWidgets('без активної сім\'ї повинен показати помилку з\'єднання, а після повтору — вибір сім\'ї', (tester) async {

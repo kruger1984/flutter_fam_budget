@@ -1,20 +1,34 @@
+import 'package:family_budget/features/account/providers/account_pod.dart';
+import 'package:family_budget/features/account/widgets/create_or_edit_account_sheet.dart';
+import 'package:family_budget/features/family/providers/family_pod.dart';
+import 'package:family_budget/features/transaction/models/transaction_type.dart';
+import 'package:family_budget/features/transaction/widgets/create_or_edit_transaction_sheet.dart';
 import 'package:family_budget/shared/widgets/app_drawer.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-class MainScaffold extends StatelessWidget {
+class MainScaffold extends ConsumerStatefulWidget {
   const MainScaffold({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
-  void _onTap(BuildContext context, int index) {
-    navigationShell.goBranch(index, initialLocation: index == navigationShell.currentIndex);
+  @override
+  ConsumerState<MainScaffold> createState() => _MainScaffoldState();
+}
+
+class _MainScaffoldState extends ConsumerState<MainScaffold> {
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+  bool _isDrawerOpen = false;
+
+  void _onTap(int index) {
+    widget.navigationShell.goBranch(index, initialLocation: index == widget.navigationShell.currentIndex);
   }
 
   String _getTitle(int index) {
     switch (index) {
       case 0:
-        return 'Сьогодення';
+        return ref.watch(familyProvider).value?.name ?? 'Головна';
       case 1:
         return 'Бюджет';
       case 2:
@@ -26,96 +40,51 @@ class MainScaffold extends StatelessWidget {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(_getTitle(navigationShell.currentIndex)), centerTitle: true),
-      drawer: SizedBox(width: MediaQuery.of(context).size.width, child: const AppDrawer()),
-      body: navigationShell,
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Тут буде створення транзакції!')));
-        },
-        shape: const CircleBorder(),
-        child: const Icon(Icons.add, size: 32),
-      ),
-
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-
-      bottomNavigationBar: BottomAppBar(
-        shape: const CircularNotchedRectangle(),
-        notchMargin: 8.0,
-        clipBehavior: Clip.antiAlias,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _buildNavItem(
-              icon: Icons.account_balance_wallet_outlined,
-              activeIcon: Icons.account_balance_wallet,
-              label: 'Головна',
-              index: 0,
-              currentIndex: navigationShell.currentIndex,
-              onTap: () => _onTap(context, 0),
-            ),
-            _buildNavItem(
-              icon: Icons.pie_chart_outline,
-              activeIcon: Icons.pie_chart,
-              label: 'Бюджет',
-              index: 1,
-              currentIndex: navigationShell.currentIndex,
-              onTap: () => _onTap(context, 1),
-            ),
-
-            const SizedBox(width: 48),
-
-            _buildNavItem(
-              icon: Icons.track_changes_outlined,
-              activeIcon: Icons.track_changes,
-              label: 'Цілі',
-              index: 2,
-              currentIndex: navigationShell.currentIndex,
-              onTap: () => _onTap(context, 2),
-            ),
-            _buildNavItem(
-              icon: Icons.school_outlined,
-              activeIcon: Icons.school,
-              label: 'Навчання',
-              index: 3,
-              currentIndex: navigationShell.currentIndex,
-              onTap: () => _onTap(context, 3),
-            ),
-          ],
-        ),
-      ),
+  void _addExpense() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (context) => const CreateOrEditTransactionSheet(initialType: TransactionType.expense),
     );
   }
 
-  Widget _buildNavItem({
-    required IconData icon,
-    required IconData activeIcon,
-    required String label,
-    required int index,
-    required int currentIndex,
-    required VoidCallback onTap,
-  }) {
-    final isActive = index == currentIndex;
-    final color = isActive ? Colors.blue : Colors.grey;
+  @override
+  Widget build(BuildContext context) {
+    // A transaction needs an account, so the first step is to create one.
+    final hasNoAccounts = ref.watch(accountProvider).value?.isEmpty ?? false;
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(isActive ? activeIcon : icon, color: color),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(color: color, fontSize: 10, fontWeight: isActive ? FontWeight.bold : FontWeight.normal),
+    // Android closes the app on Back while the drawer is open unless the route blocks it.
+    return PopScope(
+      canPop: !_isDrawerOpen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _scaffoldKey.currentState?.closeDrawer();
+      },
+      child: Scaffold(
+        key: _scaffoldKey,
+        appBar: AppBar(title: Text(_getTitle(widget.navigationShell.currentIndex)), centerTitle: true),
+        drawer: const AppDrawer(),
+        onDrawerChanged: (isOpen) => setState(() => _isDrawerOpen = isOpen),
+        body: widget.navigationShell,
+        floatingActionButton: FloatingActionButton(
+          onPressed: hasNoAccounts ? () => showAccountSheet(context) : _addExpense,
+          tooltip: hasNoAccounts ? 'Додати рахунок' : 'Додати витрату',
+          child: const Icon(Icons.add, size: 32),
+        ),
+        // In the center the button does not cover the amounts on the right.
+        floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: widget.navigationShell.currentIndex,
+          onDestinationSelected: _onTap,
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.account_balance_wallet_outlined),
+              selectedIcon: Icon(Icons.account_balance_wallet),
+              label: 'Головна',
             ),
+            NavigationDestination(icon: Icon(Icons.pie_chart_outline), selectedIcon: Icon(Icons.pie_chart), label: 'Бюджет'),
+            NavigationDestination(icon: Icon(Icons.track_changes_outlined), selectedIcon: Icon(Icons.track_changes), label: 'Цілі'),
+            NavigationDestination(icon: Icon(Icons.school_outlined), selectedIcon: Icon(Icons.school), label: 'Навчання'),
           ],
         ),
       ),

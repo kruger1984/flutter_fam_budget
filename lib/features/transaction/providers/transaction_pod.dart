@@ -7,6 +7,35 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'transaction_pod.g.dart';
 
+/// The user retries with a button, so Riverpod must not retry in the background.
+Duration? _noRetry(int retryCount, Object error) => null;
+
+/// Transactions of the whole family, newest first.
+@Riverpod(retry: _noRetry)
+class FamilyTransactionNotifier extends _$FamilyTransactionNotifier {
+  @override
+  FutureOr<List<Transaction>> build() async {
+    final repository = ref.watch(transactionRepositoryProvider);
+    return _newestFirst(await repository.getList());
+  }
+
+  /// Loads the list from the server. The current list stays visible while loading and on failure.
+  Future<void> refresh() async {
+    final transactions = await ref.read(transactionRepositoryProvider).getList(refresh: true);
+    if (!ref.mounted) return;
+    state = AsyncData(_newestFirst(transactions));
+  }
+
+  List<Transaction> _newestFirst(List<Transaction> transactions) {
+    return [...transactions]..sort((a, b) {
+      final aDate = a.createdAt;
+      final bDate = b.createdAt;
+      if (aDate == null || bDate == null || aDate == bDate) return b.id.compareTo(a.id);
+      return bDate.compareTo(aDate);
+    });
+  }
+}
+
 @riverpod
 class TransactionNotifier extends _$TransactionNotifier {
   @override
@@ -46,6 +75,7 @@ class TransactionNotifier extends _$TransactionNotifier {
       state = AsyncData([newTransaction, ...previousState]);
 
       ref.invalidate(accountProvider);
+      ref.invalidate(familyTransactionProvider);
 
       if (targetAccountId != null) {
         ref.invalidate(transactionProvider(targetAccountId));
@@ -93,6 +123,7 @@ class TransactionNotifier extends _$TransactionNotifier {
       state = AsyncData(newState);
 
       ref.invalidate(accountProvider);
+      ref.invalidate(familyTransactionProvider);
 
       if (targetAccountId != null) {
         ref.invalidate(transactionProvider(targetAccountId));
@@ -114,6 +145,7 @@ class TransactionNotifier extends _$TransactionNotifier {
       state = AsyncData(newState);
 
       ref.invalidate(accountProvider);
+      ref.invalidate(familyTransactionProvider);
 
       if (transaction.targetAccountId != null) {
         ref.invalidate(transactionProvider(transaction.targetAccountId!));
