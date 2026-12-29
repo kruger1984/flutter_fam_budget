@@ -93,7 +93,7 @@ class _FamilyGateScreenState extends ConsumerState<FamilyGateScreen> {
                       hint: const Text('Обери сім\'ю...'),
                       initialValue: _selectedFamilyId,
                       items: families.map((family) {
-                        return DropdownMenuItem<int>(value: family.id, child: Text('${family.name} (${family.role.name})'));
+                        return DropdownMenuItem<int>(value: family.id, child: Text('${family.name} (${family.role.label})'));
                       }).toList(),
                       onChanged: isLoading
                           ? null

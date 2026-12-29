@@ -71,14 +71,15 @@ class AccountRepository {
     }
   }
 
-  Future<List<Account>> getList() async {
+  /// [refresh] skips the cache, so changes made by other family members are visible.
+  Future<List<Account>> getList({bool refresh = false}) async {
     final familyId = await _cache.getRaw(namespace: 'auth', key: 'active_family_id');
     if (familyId == null) return [];
 
     final cachedRaw = await _cache.getRaw(namespace: 'accounts', key: 'user_accounts_family_$familyId') as String?;
     await _cache.remove(namespace: 'accounts', key: 'user_accounts_family_$familyId');
 
-    if (cachedRaw != null) {
+    if (cachedRaw != null && !refresh) {
       try {
         final List<dynamic> cachedData = jsonDecode(cachedRaw);
         return cachedData.map((model) => Account.fromJson(model as Map<String, dynamic>)).toList();

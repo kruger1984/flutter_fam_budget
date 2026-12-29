@@ -7,8 +7,29 @@ import 'package:go_router/go_router.dart';
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
 
+  Future<void> _changeFamily(BuildContext context, WidgetRef ref, String familyName) async {
+    final isConfirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Змінити сім\'ю?'),
+        content: Text('Відкриється вибір сім\'ї. Дані сім\'ї «$familyName» збережуться, і ти зможеш повернутися до неї.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Скасувати')),
+          TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Змінити')),
+        ],
+      ),
+    );
+    if (isConfirmed != true || !context.mounted) return;
+
+    final notifier = ref.read(familyProvider.notifier);
+    Navigator.pop(context);
+    context.go('/gate');
+    notifier.clearActiveFamily();
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = Theme.of(context).colorScheme;
     final user = ref.watch(currentUserProvider);
     final family = ref.watch(familyProvider).value;
 
@@ -20,25 +41,21 @@ class AppDrawer extends ConsumerWidget {
         padding: EdgeInsets.zero,
         children: [
           UserAccountsDrawerHeader(
-            accountName: Text(user?.name ?? 'Користувач'),
-            accountEmail: Text(user?.email ?? ''),
+            accountName: Text(user?.name ?? 'Користувач', style: TextStyle(color: colors.onPrimaryContainer)),
+            accountEmail: Text(user?.email ?? '', style: TextStyle(color: colors.onPrimaryContainer)),
             currentAccountPicture: CircleAvatar(
-              backgroundColor: Colors.white,
-              child: Text(user?.name.isNotEmpty == true ? user!.name[0].toUpperCase() : '?', style: const TextStyle(fontSize: 24, color: Colors.blue)),
+              backgroundColor: colors.primary,
+              child: Text(user?.name.isNotEmpty == true ? user!.name[0].toUpperCase() : '?', style: TextStyle(fontSize: 24, color: colors.onPrimary)),
             ),
-            decoration: const BoxDecoration(color: Colors.blue),
+            decoration: BoxDecoration(color: colors.primaryContainer),
           ),
 
           ListTile(
             leading: const Icon(Icons.family_restroom),
             title: Text('Сім\'я: ${family?.name ?? 'Не вибрано'}'),
-            subtitle: Text('Роль: ${family?.role.name ?? '...'}'),
+            subtitle: Text(family == null ? 'Змінити сім\'ю' : '${family.role.label} · змінити сім\'ю'),
             trailing: const Icon(Icons.swap_horiz),
-            onTap: () {
-              Navigator.pop(context);
-              context.go('/gate');
-              ref.read(familyProvider.notifier).clearActiveFamily();
-            },
+            onTap: () => _changeFamily(context, ref, family?.name ?? ''),
           ),
           const Divider(),
 
@@ -61,16 +78,8 @@ class AppDrawer extends ConsumerWidget {
           const Divider(),
 
           ListTile(
-            leading: const Icon(Icons.settings),
-            title: const Text('Налаштування'),
-            onTap: () {
-              // TODO: Перехід до налаштувань (тема, мова тощо)
-              Navigator.pop(context);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.exit_to_app, color: Colors.red),
-            title: const Text('Вийти', style: TextStyle(color: Colors.red)),
+            leading: Icon(Icons.exit_to_app, color: colors.error),
+            title: Text('Вийти', style: TextStyle(color: colors.error)),
             onTap: () async {
               showDialog<void>(
                 context: context,

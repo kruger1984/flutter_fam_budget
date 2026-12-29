@@ -7,12 +7,22 @@ import '../repository/account_repository.dart';
 
 part 'account_pod.g.dart';
 
-@riverpod
+/// The user retries with a button, so Riverpod must not retry in the background.
+Duration? _noRetry(int retryCount, Object error) => null;
+
+@Riverpod(retry: _noRetry)
 class AccountNotifier extends _$AccountNotifier {
   @override
   FutureOr<List<Account>> build() async {
     final repository = ref.watch(accountRepositoryProvider);
     return await repository.getList();
+  }
+
+  /// Loads the list from the server. The current list stays visible while loading and on failure.
+  Future<void> refresh() async {
+    final accounts = await ref.read(accountRepositoryProvider).getList(refresh: true);
+    if (!ref.mounted) return;
+    state = AsyncData(accounts);
   }
 
   Future<void> createAccount({

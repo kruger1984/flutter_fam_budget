@@ -42,7 +42,7 @@ class TransactionScreen extends ConsumerWidget {
                     final isLast = index == transactions.length - 1;
                     final canEdit = isLast;
 
-                    final dateStr = tx.createdAt?.toTime() ?? '';
+                    final dateStr = tx.createdAt?.toLocal().toTime() ?? '';
 
                     return Card(
                       margin: const EdgeInsets.symmetric(vertical: 4),

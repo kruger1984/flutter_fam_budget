@@ -208,4 +208,20 @@ void main() {
     verify(() => mockApi.delete(path: 'v1/accounts/$accountId')).called(1);
     verify(() => mockCache.remove(namespace: 'accounts', key: 'user_accounts_family_$familyId')).called(1);
   });
+
+  test('getList(refresh: true) повинен завантажити рахунки з API, навіть якщо є кеш', () async {
+    when(() => mockCache.getRaw(namespace: 'auth', key: 'active_family_id')).thenAnswer((_) async => '11');
+    when(() => mockCache.getRaw(namespace: 'accounts', key: 'user_accounts_family_11')).thenAnswer((_) async => '[]');
+    when(() => mockApi.get(path: 'v1/accounts')).thenAnswer(
+      (_) async => {
+        "data": [
+          {"id": 20, "name": 'Family Account', "type": 'cash', "currency": 'UAH', "balance": 0, "family_id": 11, "is_personal": false},
+        ],
+      },
+    );
+
+    final result = await repository.getList(refresh: true);
+
+    expect(result.single.id, 20);
+  });
 }
