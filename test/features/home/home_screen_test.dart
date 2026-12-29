@@ -7,6 +7,7 @@ import 'package:family_budget/features/account/models/currency.dart';
 import 'package:family_budget/features/account/repository/account_repository.dart';
 import 'package:family_budget/features/auth/models/user.dart';
 import 'package:family_budget/features/auth/providers/auth_provider.dart';
+import 'package:family_budget/features/category/models/category.dart';
 import 'package:family_budget/features/category/providers/category_pod.dart';
 import 'package:family_budget/features/family/models/family.dart';
 import 'package:family_budget/features/family/models/role.dart';
@@ -15,7 +16,10 @@ import 'package:family_budget/features/home/home_screen.dart';
 import 'package:family_budget/features/transaction/models/transaction.dart';
 import 'package:family_budget/features/transaction/models/transaction_type.dart';
 import 'package:family_budget/features/transaction/repository/transaction_repository.dart';
+import 'package:family_budget/shared/themes/app_colors.dart';
+import 'package:family_budget/shared/widgets/arrival_highlight.dart';
 import 'package:family_budget/shared/widgets/main_scaffold.dart';
+import 'package:family_budget/shared/widgets/tone_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -186,6 +190,16 @@ void main() {
     expect(find.text('Готівка · спільний'), findsOneWidget);
   });
 
+  testWidgets('операція показує колір своєї категорії', (tester) async {
+    when(() => transactionRepository.getList()).thenAnswer(
+      (_) async => [expense(1).copyWith(category: const Category(id: 6, name: 'Кава', color: '#4CAF50'))],
+    );
+    await pumpHome(tester);
+
+    final badge = tester.widget<ToneBadge>(find.byType(ToneBadge).last);
+    expect(badge.tone, toneOf(const Color(0xFF4CAF50), Brightness.light));
+  });
+
   testWidgets('диктор називає тип операції', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpHome(tester);
@@ -238,6 +252,78 @@ void main() {
 
     expect(find.text('Спільна готівка'), findsOneWidget);
     expect(find.textContaining('Андрій'), findsNWidgets(2));
+  });
+
+  group('зміни після оновлення', () {
+    Future<void> resume(WidgetTester tester) async {
+      for (final state in [AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pump();
+      await tester.pump();
+    }
+
+    List<bool> newRows(WidgetTester tester) =>
+        tester.widgetList<ArrivalHighlight>(find.byType(ArrivalHighlight)).map((row) => row.isNew).toList();
+
+    setUp(() {
+      when(() => accountRepository.getList(refresh: true)).thenAnswer((_) async => [account(1, balance: 100000)]);
+      when(() => transactionRepository.getList(refresh: true)).thenAnswer((_) async => [expense(1), expense(2)]);
+    });
+
+    testWidgets('виділяється лише операція, якої ще не було', (tester) async {
+      await pumpHome(tester);
+      expect(newRows(tester), [false]);
+
+      await resume(tester);
+      expect(newRows(tester), [true, false]);
+
+      final newRow = find.byType(ArrivalHighlight).first;
+      final startHeight = tester.getSize(newRow).height;
+      await tester.pumpAndSettle();
+      expect(tester.getSize(newRow).height, greaterThan(startHeight));
+
+      await resume(tester);
+      await tester.pumpAndSettle();
+      expect(newRows(tester), [false, false]);
+    });
+
+    testWidgets('баланс перелічується до нової суми', (tester) async {
+      await pumpHome(tester);
+      expect(find.textContaining(RegExp(r'^2.370,00')), findsOneWidget);
+
+      await resume(tester);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.textContaining(RegExp(r'^2.370,00')), findsNothing);
+      expect(find.textContaining(RegExp(r'^1.000,00')), findsNothing);
+
+      await tester.pumpAndSettle();
+      expect(find.textContaining(RegExp(r'^1.000,00')), findsOneWidget);
+    });
+
+    testWidgets('без системних анімацій довгий список рахунків розгортається', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      when(() => accountRepository.getList()).thenAnswer((_) async => [for (var i = 1; i <= 6; i++) account(i, name: 'Рахунок №$i')]);
+      await pumpHome(tester);
+
+      await tester.tap(find.text('Усі рахунки (6)'));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Рахунок №6'), findsOneWidget);
+    });
+
+    testWidgets('без системних анімацій баланс і рядок з\'являються одразу', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await pumpHome(tester);
+
+      await resume(tester);
+      await tester.pump();
+      expect(find.textContaining(RegExp(r'^1.000,00')), findsOneWidget);
+      final rows = find.byType(ArrivalHighlight);
+      expect(tester.getSize(rows.first).height, tester.getSize(rows.last).height);
+    });
   });
 
   testWidgets('повернення в застосунок оновлює дані, а помилка залишає попередні', (tester) async {
