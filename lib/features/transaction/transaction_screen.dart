@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:family_budget/features/account/models/account.dart';
 import 'package:family_budget/features/account/providers/account_pod.dart';
 import 'package:family_budget/features/transaction/models/transaction_type.dart';
@@ -34,15 +36,23 @@ class TransactionScreen extends ConsumerWidget {
                   return const Center(child: Text('Транзакцій ще немає'));
                 }
 
+                // The list is sorted by the date of the operation, so the last record made can be anywhere in it.
+                // A transfer from an account that is not available here cannot be changed.
+                final accountIds = {account.id, ...?accountsState.value?.map((a) => a.id)};
+                final lastRecordId = transactions.where((tx) => accountIds.contains(tx.accountId)).map((tx) => tx.id).fold(0, max);
+
                 return ListView.builder(
                   padding: const EdgeInsets.all(16.0),
                   itemCount: transactions.length,
                   itemBuilder: (context, index) {
                     final tx = transactions[index];
-                    final isLast = index == transactions.length - 1;
-                    final canEdit = isLast;
+                    final canEdit = tx.id == lastRecordId;
+                    final isIncoming = tx.isIncomingFor(account.id);
+                    final amount = isIncoming
+                        ? '+${tx.receivedAmount.toMoney(tx.receivedCurrency)}'
+                        : '${tx.type.prefix}${tx.amount.toMoney(tx.currency)}';
 
-                    final dateStr = tx.createdAt?.toLocal().toTime() ?? '';
+                    final dateStr = tx.date == null ? '' : '${tx.date!.toRelativeDay()}, ${tx.date!.toTime()}';
 
                     return Card(
                       margin: const EdgeInsets.symmetric(vertical: 4),
@@ -62,12 +72,12 @@ class TransactionScreen extends ConsumerWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                tx.category?.name ?? (tx.type == TransactionType.transfer ? 'Переказ' : 'Без категорії'),
+                                tx.category?.name ?? (tx.type == TransactionType.transfer ? (isIncoming ? 'Вхідний переказ' : 'Переказ') : 'Без категорії'),
                                 style: const TextStyle(fontWeight: FontWeight.bold),
                               ),
                             ),
                             Text(
-                              '${tx.type.prefix}${tx.amount.toMoney(tx.currency)}',
+                              amount,
                               style: TextStyle(
                                 color: tx.type.color,
                                 fontWeight: FontWeight.bold,
@@ -97,16 +107,8 @@ class TransactionScreen extends ConsumerWidget {
                         trailing: canEdit
                             ? IconButton(
                                 icon: const Icon(Icons.edit, size: 20),
-                                onPressed: () {
-                                  showModalBottomSheet(
-                                    context: context,
-                                    isScrollControlled: true,
-                                    // shape: const RoundedRectangleBorder(
-                                    //   borderRadius: BorderRadius.vertical(top: Radius.circular(10)),
-                                    // ),
-                                    builder: (context) => CreateOrEditTransactionSheet(transaction: tx, initialType: tx.type),
-                                  );
-                                },
+                                tooltip: 'Редагувати операцію',
+                                onPressed: () => showTransactionSheet(context, transaction: tx),
                               )
                             : null,
                       ),
@@ -181,14 +183,7 @@ class TransactionScreen extends ConsumerWidget {
   }
 
   void _openSheet(BuildContext context, TransactionType type) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => CreateOrEditTransactionSheet(initialType: type),
-    );
+    showTransactionSheet(context, type: type, accountId: account.id);
   }
 }
 

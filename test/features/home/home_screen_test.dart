@@ -117,6 +117,19 @@ void main() {
     expect(tester.getTopLeft(find.textContaining('−7,00')).dy, lessThan(tester.getTopLeft(find.textContaining('−6,00')).dy));
   });
 
+  testWidgets('переказ із прихованого рахунку показує отримувача та отриману суму', (tester) async {
+    when(() => transactionRepository.getList()).thenAnswer(
+      (_) async => [
+        expense(1).copyWith(type: TransactionType.transfer, accountId: 99, targetAccountId: 1, amount: 1000, targetAmount: 41000, targetCurrency: Currency.uah),
+      ],
+    );
+    await pumpHome(tester);
+
+    expect(find.text('Вхідний переказ'), findsOneWidget);
+    expect(find.textContaining('Андрій · Готівка'), findsOneWidget);
+    expect(find.textContaining('+410,00'), findsOneWidget);
+  });
+
   testWidgets('групує операції за днями', (tester) async {
     when(() => transactionRepository.getList()).thenAnswer(
       (_) async => [expense(1), expense(2), expense(3).copyWith(createdAt: DateTime(2026, 1, 2, 18, 30))],
@@ -214,8 +227,8 @@ void main() {
     await tester.tap(find.byTooltip('Додати витрату'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Нова транзакція'), findsOneWidget);
-    expect(find.text('Витрата'), findsOneWidget);
+    expect(find.text('Нова операція'), findsOneWidget);
+    expect(find.text('Додати витрату'), findsOneWidget);
   });
 
   testWidgets('без рахунків пропонує створити перший', (tester) async {

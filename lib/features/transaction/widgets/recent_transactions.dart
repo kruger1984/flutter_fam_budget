@@ -76,7 +76,7 @@ class _RecentTransactionsState extends ConsumerState<RecentTransactions> {
         final rows = <Widget>[];
         String? previousDay;
         for (final tx in transactions.take(_count)) {
-          final day = tx.createdAt?.toLocal().toRelativeDay();
+          final day = tx.date?.toRelativeDay();
           if (day != null && day != previousDay) {
             rows.add(
               Padding(
@@ -159,10 +159,13 @@ class _TransactionRow extends StatelessWidget {
     final isTransfer = tx.type == TransactionType.transfer;
     final isIncome = tx.type == TransactionType.income;
 
-    final accountName = isTransfer && account != null && targetAccount != null
-        ? '${account!.name} → ${targetAccount!.name}'
+    // The sender of an incoming transfer can be hidden from this user.
+    final isFromHidden = isTransfer && account == null && targetAccount != null;
+    final accountName = isTransfer && targetAccount != null
+        ? [?account?.name, targetAccount!.name].join(' → ')
         : account?.name;
-    final sign = isTransfer ? '' : (isIncome ? '+' : '−');
+    final ownAccount = account ?? targetAccount;
+    final sign = isFromHidden ? '+' : isTransfer ? '' : (isIncome ? '+' : '−');
 
     return AmountRow(
       badge: isTransfer
@@ -173,15 +176,15 @@ class _TransactionRow extends StatelessWidget {
           : CategoryBadge(category: tx.category),
       // A transfer is already named in the title.
       badgeLabel: isTransfer ? null : (isIncome ? 'Дохід' : 'Витрата'),
-      title: isTransfer ? 'Переказ' : tx.category?.name ?? 'Без категорії',
+      title: isTransfer ? (isFromHidden ? 'Вхідний переказ' : 'Переказ') : tx.category?.name ?? 'Без категорії',
       name: author,
       nameColor: authorColor,
       details: accountName ?? '',
-      amount: '$sign${tx.amount.toMoney(tx.currency)}',
+      amount: '$sign${isFromHidden ? tx.receivedAmount.toMoney(tx.receivedCurrency) : tx.amount.toMoney(tx.currency)}',
       amountStyle: theme.textTheme.bodyLarge?.copyWith(color: isIncome ? colors.primary : null),
-      time: tx.createdAt?.toLocal().toTime(),
+      time: tx.date?.toTime(),
       borderRadius: borderRadius,
-      onTap: account == null ? null : () => context.push('/transactions', extra: account),
+      onTap: ownAccount == null ? null : () => context.push('/transactions', extra: ownAccount),
     );
   }
 }

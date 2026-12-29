@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'app_icon.dart';
+import 'category_type.dart';
 
 part 'category.freezed.dart';
 part 'category.g.dart';
@@ -12,6 +13,7 @@ abstract class Category with _$Category {
   const factory Category({
     required int id,
     required String name,
+    @Default(CategoryType.expense) CategoryType type,
     @JsonKey(unknownEnumValue: AppIcon.question) AppIcon? icon,
     String? color,
     @JsonKey(name: 'parent_id') int? parentId,

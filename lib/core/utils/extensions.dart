@@ -21,14 +21,17 @@ extension DateTimeFormatting on DateTime {
   }
 }
 
+extension CurrencySymbol on Currency {
+  String get symbol => switch (this) {
+    Currency.uah => '₴',
+    Currency.usd => r'$',
+    Currency.eur => '€',
+  };
+}
+
 extension MoneyFormat on int {
   String toMoney(Currency currency) {
-    final symbol = switch (currency) {
-      Currency.uah => '₴',
-      Currency.usd => r'$',
-      Currency.eur => '€',
-    };
-    final text = NumberFormat.currency(locale: 'uk', symbol: symbol, decimalDigits: 2).format(this / 100);
+    final text = NumberFormat.currency(locale: 'uk', symbol: currency.symbol, decimalDigits: 2).format(this / 100);
     // The locale uses a hyphen, which is easy to miss before a large balance.
     return text.replaceFirst('-', '−');
   }

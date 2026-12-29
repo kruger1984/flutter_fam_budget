@@ -3,6 +3,7 @@ import 'package:family_budget/core/api/api_client.dart';
 import 'package:family_budget/core/cache/app_cache.dart';
 import 'package:family_budget/features/category/models/app_icon.dart';
 import 'package:family_budget/features/category/models/category.dart';
+import 'package:family_budget/features/category/models/category_type.dart';
 import 'package:family_budget/features/category/repository/category_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -76,6 +77,36 @@ void main() {
       verify(() => mockCache.remove(namespace: 'categories', key: 'family_11')).called(1);
     });
 
+    test('create() надсилає тип категорії, а для підкатегорії його не надсилає', () async {
+      when(() => mockApi.post(path: 'v1/categories', body: any<dynamic>(named: 'body'))).thenAnswer(
+        (_) async => {
+          "data": {"id": 1, "name": "Зарплата", "type": "income", "parent_id": null, "children": []},
+        },
+      );
+
+      final result = await repository.create(name: 'Зарплата', type: CategoryType.income);
+      await repository.create(name: 'Премія', parentId: 1);
+
+      expect(result.type, CategoryType.income);
+      final bodies = verify(() => mockApi.post(path: 'v1/categories', body: captureAny<dynamic>(named: 'body'))).captured;
+      expect((bodies.first as Map)['type'], 'income');
+      expect((bodies.last as Map).containsKey('type'), isFalse);
+    });
+
+    test('getList() не бере кеш, збережений до появи типів', () async {
+      when(() => mockCache.getRaw(namespace: 'auth', key: 'active_family_id')).thenAnswer((_) async => '11');
+      when(() => mockCache.getRaw(namespace: 'categories', key: 'family_11')).thenAnswer((_) async => '[{"id": 1, "name": "Зарплата"}]');
+      when(() => mockApi.get(path: 'v1/categories')).thenAnswer(
+        (_) async => {
+          "data": [
+            {"id": 1, "name": "Зарплата", "type": "income"},
+          ],
+        },
+      );
+
+      expect((await repository.getList()).single.type, CategoryType.income);
+    });
+
     test('getList() повинен завантажити з API, якщо кеш пустий, і зберегти в кеш', () async {
       final familyId = '11';
       final mockJsonResponse = {
@@ -108,7 +139,7 @@ void main() {
     test('getList() повинен повернути дані з кешу і НЕ викликати API', () async {
       final familyId = '11';
       final cachedJsonString = jsonEncode([
-        {"id": 1, "name": "Транспорт з кешу", "icon": "truck", "color": "#000000", "parent_id": null, "children": []}
+        {"id": 1, "name": "Транспорт з кешу", "type": "expense", "icon": "truck", "color": "#000000", "parent_id": null, "children": []}
       ]);
 
       when(() => mockCache.getRaw(namespace: 'auth', key: 'active_family_id'))

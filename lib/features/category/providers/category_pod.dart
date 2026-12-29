@@ -3,6 +3,7 @@ import 'package:family_budget/features/category/repository/category_repository.d
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../models/app_icon.dart';
+import '../models/category_type.dart';
 
 part 'category_pod.g.dart';
 
@@ -14,12 +15,12 @@ class CategoryNotifier extends _$CategoryNotifier {
     return await repository.getList();
   }
 
-  Future<void> createCategory({required String name, AppIcon? icon, String? color, int? parentId}) async {
+  Future<void> createCategory({required String name, CategoryType? type, AppIcon? icon, String? color, int? parentId}) async {
     final previousState = state.value ?? [];
     state = const AsyncLoading();
 
     try {
-      final newCategory = await ref.read(categoryRepositoryProvider).create(name: name, icon: icon, color: color, parentId: parentId);
+      final newCategory = await ref.read(categoryRepositoryProvider).create(name: name, type: type, icon: icon, color: color, parentId: parentId);
 
       if (parentId == null) {
         state = AsyncData(<Category>[...previousState, newCategory]);
@@ -38,7 +39,7 @@ class CategoryNotifier extends _$CategoryNotifier {
     }
   }
 
-  Future<void> updateCategory({required int id, required String name, AppIcon? icon, String? color, int? parentId}) async {
+  Future<void> updateCategory({required int id, required String name, CategoryType? type, AppIcon? icon, String? color, int? parentId}) async {
     final previousState = state.value ?? [];
     state = const AsyncLoading();
 
@@ -46,6 +47,7 @@ class CategoryNotifier extends _$CategoryNotifier {
       final updatedCategory = await ref.read(categoryRepositoryProvider).update(
           id: id,
           name: name,
+          type: type,
           icon: icon,
           color: color,
           parentId: parentId
@@ -53,7 +55,9 @@ class CategoryNotifier extends _$CategoryNotifier {
 
       final newState = previousState.map((cat) {
         if (cat.id == id) {
-          return updatedCategory.copyWith(children: cat.children);
+          return updatedCategory.copyWith(
+            children: [for (final child in cat.children) child.copyWith(type: updatedCategory.type)],
+          );
         }
 
         if (cat.children.any((child) => child.id == id)) {

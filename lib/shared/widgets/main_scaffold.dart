@@ -1,7 +1,6 @@
 import 'package:family_budget/features/account/providers/account_pod.dart';
 import 'package:family_budget/features/account/widgets/create_or_edit_account_sheet.dart';
 import 'package:family_budget/features/family/providers/family_pod.dart';
-import 'package:family_budget/features/transaction/models/transaction_type.dart';
 import 'package:family_budget/features/transaction/widgets/create_or_edit_transaction_sheet.dart';
 import 'package:family_budget/shared/widgets/app_drawer.dart';
 import 'package:flutter/material.dart';
@@ -40,15 +39,6 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
     }
   }
 
-  void _addExpense() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (context) => const CreateOrEditTransactionSheet(initialType: TransactionType.expense),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     // A transaction needs an account, so the first step is to create one.
@@ -67,7 +57,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
         onDrawerChanged: (isOpen) => setState(() => _isDrawerOpen = isOpen),
         body: widget.navigationShell,
         floatingActionButton: FloatingActionButton(
-          onPressed: hasNoAccounts ? () => showAccountSheet(context) : _addExpense,
+          onPressed: hasNoAccounts ? () => showAccountSheet(context) : () => showTransactionSheet(context),
           tooltip: hasNoAccounts ? 'Додати рахунок' : 'Додати витрату',
           child: const Icon(Icons.add, size: 32),
         ),
