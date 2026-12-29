@@ -10,6 +10,8 @@ part 'transaction.g.dart';
 
 @freezed
 abstract class Transaction with _$Transaction {
+  const Transaction._();
+
   const factory Transaction({
     required int id,
     @JsonKey(name: 'user_id') required int userId,
@@ -23,6 +25,7 @@ abstract class Transaction with _$Transaction {
     @JsonKey(name: 'target_currency') Currency? targetCurrency,
     @JsonKey(name: 'exchange_rate') double? exchangeRate,
     String? description,
+    @JsonKey(name: 'occurred_at') DateTime? occurredAt,
     @JsonKey(name: 'created_at') DateTime? createdAt,
     Account? account,
     Category? category,
@@ -30,4 +33,14 @@ abstract class Transaction with _$Transaction {
   }) = _Transaction;
 
   factory Transaction.fromJson(Map<String, dynamic> json) => _$TransactionFromJson(json);
+
+  /// A transfer is in the lists of both accounts. For the recipient it is money coming in.
+  bool isIncomingFor(int accountId) => type == TransactionType.transfer && targetAccountId == accountId;
+
+  /// What the recipient gets, in the currency of their account.
+  int get receivedAmount => targetAmount ?? amount;
+  Currency get receivedCurrency => targetCurrency ?? currency;
+
+  /// When the money moved, in local time. It can be earlier than the moment of recording.
+  DateTime? get date => (occurredAt ?? createdAt)?.toLocal();
 }

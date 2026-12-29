@@ -20,7 +20,7 @@ class TransactionRepository {
   final Talker _talker;
   final AppCache _cache;
 
-  Future<void> _clearCache({required int accountId, int? targetAccountId}) async {
+  Future<void> _clearCache(Iterable<int?> accountIds) async {
     final familyId = await _cache.getRaw(namespace: 'auth', key: 'active_family_id');
 
     if (familyId != null) {
@@ -28,12 +28,15 @@ class TransactionRepository {
       await _cache.remove(namespace: 'accounts', key: 'user_accounts_family_$familyId');
     }
 
-    await _cache.remove(namespace: 'transactions', key: 'account_$accountId');
-
-    if (targetAccountId != null) {
-      await _cache.remove(namespace: 'transactions', key: 'account_$targetAccountId');
+    for (final accountId in accountIds.nonNulls.toSet()) {
+      await _cache.remove(namespace: 'transactions', key: 'account_$accountId');
     }
   }
+
+  /// The API accepts UTC with milliseconds at most. Without a date a new record gets the current time,
+  /// and an existing one keeps its own.
+  String? _formatDate(DateTime? date) =>
+      date == null ? null : DateTime.fromMillisecondsSinceEpoch(date.millisecondsSinceEpoch, isUtc: true).toIso8601String();
 
   Future<Transaction> create({
     required TransactionType type,
@@ -45,6 +48,7 @@ class TransactionRepository {
     int? targetAmount,
     Currency? targetCurrency,
     String? description,
+    DateTime? occurredAt,
   }) async {
     try {
       final response = await _api.post(
@@ -59,12 +63,13 @@ class TransactionRepository {
           'target_amount': targetAmount,
           'target_currency': targetCurrency?.name.toUpperCase(),
           'description': description,
+          'occurred_at': ?_formatDate(occurredAt),
         },
       );
       final Map<String, dynamic> data = response['data'];
       final transaction = Transaction.fromJson(data);
 
-      await _clearCache(accountId: accountId, targetAccountId: targetAccountId);
+      await _clearCache([accountId, targetAccountId]);
 
       return transaction;
     } catch (e, st) {
@@ -73,8 +78,10 @@ class TransactionRepository {
     }
   }
 
+  /// [previous] is the record before the change: it may leave its old accounts.
   Future<Transaction> update({
     required int id,
+    Transaction? previous,
     required TransactionType type,
     required int amount,
     required int accountId,
@@ -84,6 +91,7 @@ class TransactionRepository {
     int? targetAmount,
     Currency? targetCurrency,
     String? description,
+    DateTime? occurredAt,
   }) async {
     try {
       final response = await _api.put(
@@ -98,13 +106,14 @@ class TransactionRepository {
           'target_amount': targetAmount,
           'target_currency': targetCurrency?.name.toUpperCase(),
           'description': description,
+          'occurred_at': ?_formatDate(occurredAt),
         },
       );
 
       final Map<String, dynamic> data = response['data'];
       final transaction = Transaction.fromJson(data);
 
-      await _clearCache(accountId: accountId, targetAccountId: targetAccountId);
+      await _clearCache([accountId, targetAccountId, previous?.accountId, previous?.targetAccountId]);
 
       return transaction;
     } catch (e, st) {
@@ -198,7 +207,7 @@ class TransactionRepository {
     try {
       await _api.delete(path: 'v1/transactions/${transaction.id}');
 
-      await _clearCache(accountId: transaction.accountId, targetAccountId: transaction.targetAccountId);
+      await _clearCache([transaction.accountId, transaction.targetAccountId]);
     } catch (e, st) {
       _talker.error('TransactionRepository: failed to delete transactionId: ${transaction.id}', e, st);
       rethrow;

@@ -20,7 +20,7 @@ class NotificationService {
       title: title,
       description: description,
       iconData: Icons.check_circle_outline_rounded,
-      primaryColor: Colors.green,
+      iconColor: (colors) => colors.inversePrimary,
     );
   }
 
@@ -32,7 +32,7 @@ class NotificationService {
       title: title,
       description: description,
       iconData: Icons.error_outline_rounded,
-      primaryColor: Colors.red,
+      iconColor: (colors) => colors.errorContainer,
     );
   }
 
@@ -42,9 +42,12 @@ class NotificationService {
     required ToastificationType type,
     required String title,
     required IconData iconData,
-    required Color primaryColor,
+    required Color Function(ColorScheme colors) iconColor,
     String? description,
   }) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
     toastification.show(
       context: context,
       type: type,
@@ -53,13 +56,15 @@ class NotificationService {
       title: Text(
         title,
         textAlign: TextAlign.center,
-        style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+        style: theme.textTheme.titleSmall?.copyWith(color: colors.onInverseSurface),
       ),
-      description: description != null ? Text(description) : null,
+      description: description != null
+          ? Text(description, style: theme.textTheme.bodyMedium?.copyWith(color: colors.onInverseSurface))
+          : null,
       alignment: Alignment.topCenter,
-      icon: Icon(iconData, color: primaryColor, size: 28),
-      primaryColor: primaryColor,
-      backgroundColor: const Color(0xFF89BBBE),
+      icon: Icon(iconData, color: iconColor(colors), size: 28),
+      primaryColor: iconColor(colors),
+      backgroundColor: colors.inverseSurface,
       borderRadius: BorderRadius.circular(24),
       showProgressBar: false,
     );

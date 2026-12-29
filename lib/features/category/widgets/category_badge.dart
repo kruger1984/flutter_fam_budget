@@ -6,9 +6,10 @@ import 'package:heroicons/heroicons.dart';
 
 /// The icon and the color that the family has chosen for the category.
 class CategoryBadge extends StatelessWidget {
-  const CategoryBadge({super.key, required this.category});
+  const CategoryBadge({super.key, required this.category, this.size = ToneBadge.defaultSize});
 
   final Category? category;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +22,8 @@ class CategoryBadge extends StatelessWidget {
 
     return ToneBadge(
       tone: tone,
-      child: icon == null ? const Icon(Icons.category_outlined) : HeroIcon(icon.heroData, size: 22, color: tone.foreground),
+      size: size,
+      child: icon == null ? const Icon(Icons.category_outlined) : HeroIcon(icon.heroData, size: size * 0.55, color: tone.foreground),
     );
   }
 }

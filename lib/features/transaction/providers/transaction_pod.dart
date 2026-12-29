@@ -28,8 +28,8 @@ class FamilyTransactionNotifier extends _$FamilyTransactionNotifier {
 
   List<Transaction> _newestFirst(List<Transaction> transactions) {
     return [...transactions]..sort((a, b) {
-      final aDate = a.createdAt;
-      final bDate = b.createdAt;
+      final aDate = a.date;
+      final bDate = b.date;
       if (aDate == null || bDate == null || aDate == bDate) return b.id.compareTo(a.id);
       return bDate.compareTo(aDate);
     });
@@ -53,41 +53,28 @@ class TransactionNotifier extends _$TransactionNotifier {
     int? targetAmount,
     Currency? targetCurrency,
     String? description,
-  }) async {
-    final previousState = state.value ?? [];
-    state = const AsyncLoading();
-
-    try {
-      final newTransaction = await ref
-          .read(transactionRepositoryProvider)
-          .create(
-            type: type,
-            amount: amount,
-            accountId: accountId,
-            currency: currency,
-            categoryId: categoryId,
-            targetAccountId: targetAccountId,
-            targetAmount: targetAmount,
-            targetCurrency: targetCurrency,
-            description: description,
-          );
-
-      state = AsyncData([newTransaction, ...previousState]);
-
-      ref.invalidate(accountProvider);
-      ref.invalidate(familyTransactionProvider);
-
-      if (targetAccountId != null) {
-        ref.invalidate(transactionProvider(targetAccountId));
-      }
-    } catch (e) {
-      state = AsyncData(previousState);
-      rethrow;
-    }
+    DateTime? occurredAt,
+  }) {
+    return _mutate(
+      accountIds: [targetAccountId],
+      request: (repository) => repository.create(
+        type: type,
+        amount: amount,
+        accountId: accountId,
+        currency: currency,
+        categoryId: categoryId,
+        targetAccountId: targetAccountId,
+        targetAmount: targetAmount,
+        targetCurrency: targetCurrency,
+        description: description,
+        occurredAt: occurredAt,
+      ),
+    );
   }
 
+  /// [previous] is the record before the change. It may come from another account.
   Future<void> updateTransaction({
-    required int id,
+    required Transaction previous,
     required TransactionType type,
     required int amount,
     required Currency currency,
@@ -96,63 +83,53 @@ class TransactionNotifier extends _$TransactionNotifier {
     int? targetAmount,
     Currency? targetCurrency,
     String? description,
-  }) async {
-    final previousState = state.value ?? [];
-    state = const AsyncLoading();
-
-    try {
-      final updatedTransaction = await ref
-          .read(transactionRepositoryProvider)
-          .update(
-            id: id,
-            type: type,
-            amount: amount,
-            accountId: accountId,
-            currency: currency,
-            categoryId: categoryId,
-            targetAccountId: targetAccountId,
-            targetAmount: targetAmount,
-            targetCurrency: targetCurrency,
-            description: description,
-          );
-
-      final newState = previousState.map((tx) {
-        return tx.id == id ? updatedTransaction : tx;
-      }).toList();
-
-      state = AsyncData(newState);
-
-      ref.invalidate(accountProvider);
-      ref.invalidate(familyTransactionProvider);
-
-      if (targetAccountId != null) {
-        ref.invalidate(transactionProvider(targetAccountId));
-      }
-    } catch (e) {
-      state = AsyncData(previousState);
-      rethrow;
-    }
+    DateTime? occurredAt,
+  }) {
+    return _mutate(
+      accountIds: [targetAccountId, previous.accountId, previous.targetAccountId],
+      request: (repository) => repository.update(
+        id: previous.id,
+        previous: previous,
+        type: type,
+        amount: amount,
+        accountId: accountId,
+        currency: currency,
+        categoryId: categoryId,
+        targetAccountId: targetAccountId,
+        targetAmount: targetAmount,
+        targetCurrency: targetCurrency,
+        description: description,
+        occurredAt: occurredAt,
+      ),
+    );
   }
 
-  Future<void> deleteTransaction(Transaction transaction) async {
-    final previousState = state.value ?? [];
-    state = const AsyncLoading();
+  Future<void> deleteTransaction(Transaction transaction) {
+    return _mutate(
+      accountIds: [transaction.accountId, transaction.targetAccountId],
+      request: (repository) => repository.delete(transaction),
+    );
+  }
 
+  /// Sends the change and reloads every list it touches: this account and [accountIds].
+  Future<void> _mutate({
+    required List<int?> accountIds,
+    required Future<void> Function(TransactionRepository repository) request,
+  }) async {
+    // On the home screen nobody listens to this provider. Without the link it is disposed during the request,
+    // and a saved transaction looks like a failure.
+    final link = ref.keepAlive();
     try {
-      await ref.read(transactionRepositoryProvider).delete(transaction);
-
-      final newState = previousState.where((tx) => tx.id != transaction.id).toList();
-      state = AsyncData(newState);
+      await request(ref.read(transactionRepositoryProvider));
 
       ref.invalidate(accountProvider);
       ref.invalidate(familyTransactionProvider);
-
-      if (transaction.targetAccountId != null) {
-        ref.invalidate(transactionProvider(transaction.targetAccountId!));
+      for (final id in accountIds.nonNulls.toSet()) {
+        if (id != accountId) ref.invalidate(transactionProvider(id));
       }
-    } catch (e) {
-      state = AsyncData(previousState);
-      rethrow;
+      ref.invalidateSelf();
+    } finally {
+      link.close();
     }
   }
 }

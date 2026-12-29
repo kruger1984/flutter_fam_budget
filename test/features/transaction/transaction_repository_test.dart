@@ -218,6 +218,56 @@ void main() {
       verify(() => mockCache.remove(namespace: 'transactions', key: 'account_2')).called(1);
     });
 
+    test('update() повинен очистити кеш рахунків, з яких запис пішов', () async {
+      when(() => mockApi.put(path: 'v1/transactions/103', data: any(named: 'data'))).thenAnswer(
+        (_) async => {
+          "data": {"id": 103, "account_id": 1, "user_id": 1, "type": "expense", "amount": 100, "currency": "UAH"},
+        },
+      );
+
+      await repository.update(
+        id: 103,
+        previous: const Transaction(
+          id: 103,
+          userId: 1,
+          accountId: 3,
+          targetAccountId: 4,
+          type: TransactionType.transfer,
+          amount: 100,
+          currency: Currency.uah,
+        ),
+        type: TransactionType.expense,
+        amount: 100,
+        accountId: 1,
+        currency: Currency.uah,
+      );
+
+      for (final accountId in [1, 3, 4]) {
+        verify(() => mockCache.remove(namespace: 'transactions', key: 'account_$accountId')).called(1);
+      }
+    });
+
+    test('create() надсилає дату в UTC з мілісекундами, а без дати не надсилає поля', () async {
+      when(() => mockApi.post(path: 'v1/transactions', body: any(named: 'body'))).thenAnswer(
+        (_) async => {
+          "data": {
+            "id": 1, "account_id": 1, "user_id": 1, "type": "expense", "amount": 100, "currency": "UAH",
+            "occurred_at": "2026-03-05T10:00:00+00:00", "created_at": "2026-03-09T10:00:00+00:00",
+          },
+        },
+      );
+      Future<Transaction> create(DateTime? date) =>
+          repository.create(type: TransactionType.expense, amount: 100, accountId: 1, currency: Currency.uah, occurredAt: date);
+
+      final transaction = await create(DateTime.utc(2026, 3, 5, 10, 0, 0, 1, 234));
+      await create(null);
+
+      expect(transaction.date, DateTime.utc(2026, 3, 5, 10).toLocal());
+      final bodies = verify(() => mockApi.post(path: 'v1/transactions', body: captureAny(named: 'body'))).captured;
+      expect((bodies.first as Map)['occurred_at'], '2026-03-05T10:00:00.001Z');
+      expect((bodies.last as Map).containsKey('occurred_at'), isFalse);
+    });
+
     test('getListByAccount() повинен завантажити дані для одного рахунку', () async {
       final mockJsonResponse = {
         "success": true,

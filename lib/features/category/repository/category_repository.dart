@@ -10,6 +10,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:talker/talker.dart';
 
 import '../models/app_icon.dart';
+import '../models/category_type.dart';
 
 part 'category_repository.g.dart';
 
@@ -20,10 +21,11 @@ class CategoryRepository {
   final Talker _talker;
   final AppCache _cache;
 
-  Future<Category> create({required String name, AppIcon? icon, String? color, int? parentId}) async {
+  Future<Category> create({required String name, CategoryType? type, AppIcon? icon, String? color, int? parentId}) async {
     try {
       final response = await _api.post(path: 'v1/categories', body: {
         'name': name,
+        'type': ?type?.name,
         'icon': icon?.backendValue,
         'color': color,
         'parent_id': parentId,
@@ -42,10 +44,11 @@ class CategoryRepository {
     }
   }
 
-  Future<Category> update({required int id, required String name, AppIcon? icon, String? color, int? parentId}) async {
+  Future<Category> update({required int id, required String name, CategoryType? type, AppIcon? icon, String? color, int? parentId}) async {
     try {
       final requestData = <String, dynamic>{
         'name': name,
+        'type': ?type?.name,
         'icon': icon?.backendValue,
         'parent_id': parentId,
       };
@@ -75,6 +78,10 @@ class CategoryRepository {
     if (cachedRaw != null) {
       try {
         final List<dynamic> cachedData = jsonDecode(cachedRaw);
+        // A cache saved before categories had a type would put income categories among the expenses.
+        if (cachedData.any((model) => !(model as Map<String, dynamic>).containsKey('type'))) {
+          throw const FormatException('no category type');
+        }
         _talker.debug('🗂 Loaded categories from cache');
         return cachedData.map((model) => Category.fromJson(model as Map<String, dynamic>)).toList();
       } catch (e) {

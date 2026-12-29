@@ -6,12 +6,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:heroicons/heroicons.dart';
 
+import '../../../core/api/api_exception.dart';
 import '../models/app_icon.dart';
+import '../models/category_type.dart';
 
 class CreateOrEditCategorySheet extends ConsumerStatefulWidget {
   final Category? category;
+  final CategoryType initialType;
 
-  const CreateOrEditCategorySheet({super.key, this.category});
+  const CreateOrEditCategorySheet({super.key, this.category, this.initialType = CategoryType.expense});
 
   @override
   ConsumerState<CreateOrEditCategorySheet> createState() => _CreateOrEditCategorySheetState();
@@ -21,6 +24,7 @@ class _CreateOrEditCategorySheetState extends ConsumerState<CreateOrEditCategory
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
 
+  late CategoryType _type = widget.category?.type ?? widget.initialType;
   bool _isSubcategory = false;
   int? _selectedParentId;
   String? _selectedColor = '#2196F3';
@@ -57,6 +61,8 @@ class _CreateOrEditCategorySheetState extends ConsumerState<CreateOrEditCategory
         talker.info('Creating new category: ${_nameController.text}');
         await ref.read(categoryProvider.notifier).createCategory(
               name: _nameController.text.trim(),
+              // A subcategory takes the type of its parent.
+              type: _isSubcategory ? null : _type,
               icon: _selectedIcon,
               color: _isSubcategory ? null : _selectedColor,
               parentId: _isSubcategory ? _selectedParentId : null,
@@ -66,6 +72,8 @@ class _CreateOrEditCategorySheetState extends ConsumerState<CreateOrEditCategory
         await ref.read(categoryProvider.notifier).updateCategory(
               id: widget.category!.id,
               name: _nameController.text.trim(),
+              // A subcategory takes the type of its parent.
+              type: _isSubcategory ? null : _type,
               icon: _selectedIcon,
               color: _isSubcategory ? null : _selectedColor,
               parentId: _isSubcategory ? _selectedParentId : null,
@@ -81,7 +89,12 @@ class _CreateOrEditCategorySheetState extends ConsumerState<CreateOrEditCategory
       }
     } catch (e) {
       if (mounted) {
-        ref.read(notificationServiceProvider).showError(context: context, title: 'Помилка створення', description: e.toString());
+        final isTypeRejected = e is ApiException && e.code == 422 && !_isSubcategory && widget.category != null && _type != widget.category!.type;
+        ref.read(notificationServiceProvider).showError(
+              context: context,
+              title: isTypeRejected ? 'Тип не змінено' : 'Помилка збереження',
+              description: isTypeRejected ? 'У категорії вже є операції іншого типу' : e.toString(),
+            );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -221,6 +234,17 @@ class _CreateOrEditCategorySheetState extends ConsumerState<CreateOrEditCategory
                     onChanged: (val) => setState(() => _selectedParentId = val),
                   ),
                 ] else ...[
+                  const SizedBox(height: 8),
+                  SegmentedButton<CategoryType>(
+                    showSelectedIcon: false,
+                    style: SegmentedButton.styleFrom(minimumSize: const Size(0, 48)),
+                    segments: const [
+                      ButtonSegment(value: CategoryType.expense, label: Text('Для витрат')),
+                      ButtonSegment(value: CategoryType.income, label: Text('Для доходів')),
+                    ],
+                    selected: {_type},
+                    onSelectionChanged: (selection) => setState(() => _type = selection.single),
+                  ),
                   const SizedBox(height: 16),
                   const Text('Колір:', style: TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
