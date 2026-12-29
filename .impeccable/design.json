@@ -1,0 +1,576 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-29T16:56:59+00:00",
+  "title": "Design System: Family Budget",
+  "extensions": {
+    "colorMeta": {
+      "wallet-teal": {
+        "role": "primary",
+        "displayName": "Wallet Teal",
+        "canonical": "#006A60",
+        "tonalRamp": [
+          "#000F0C",
+          "#002C27",
+          "#074D46",
+          "#127066",
+          "#3F9387",
+          "#6CB5AA",
+          "#9DD6CD",
+          "#D4F7F1"
+        ]
+      },
+      "wallet-teal-dark": {
+        "role": "primary",
+        "displayName": "Wallet Teal Dark",
+        "canonical": "#005048",
+        "tonalRamp": [
+          "#000F0C",
+          "#002C27",
+          "#0D4D45",
+          "#2C6E65",
+          "#509086",
+          "#78B2A9",
+          "#A6D4CC",
+          "#D9F6F0"
+        ]
+      },
+      "fresh-mint": {
+        "role": "primary",
+        "displayName": "Fresh Mint",
+        "canonical": "#9EF2E4",
+        "tonalRamp": [
+          "#000F0C",
+          "#002C27",
+          "#074D45",
+          "#127065",
+          "#3F9387",
+          "#6CB5A9",
+          "#9DD7CC",
+          "#D4F7F1"
+        ]
+      },
+      "mint-dark": {
+        "role": "primary",
+        "displayName": "Mint Dark",
+        "canonical": "#82D5C8",
+        "tonalRamp": [
+          "#000F0C",
+          "#012C27",
+          "#074D45",
+          "#137066",
+          "#3F9387",
+          "#6CB5A9",
+          "#9DD7CD",
+          "#D4F7F1"
+        ]
+      },
+      "on-money": {
+        "role": "neutral",
+        "displayName": "On Money",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Canvas",
+        "canonical": "#F4FBF8",
+        "tonalRamp": [
+          "#0A0C0B",
+          "#222624",
+          "#3E4341",
+          "#5D6360",
+          "#7E8481",
+          "#A1A7A4",
+          "#C6CAC8",
+          "#ECEFEE"
+        ]
+      },
+      "canvas-dark": {
+        "role": "neutral",
+        "displayName": "Canvas Dark",
+        "canonical": "#0E1513",
+        "tonalRamp": [
+          "#090C0B",
+          "#212625",
+          "#3D4442",
+          "#5B6361",
+          "#7C8582",
+          "#9FA7A5",
+          "#C4CBC9",
+          "#EBF0EE"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#161D1C",
+        "tonalRamp": [
+          "#090C0B",
+          "#212626",
+          "#3D4443",
+          "#5B6362",
+          "#7C8483",
+          "#9FA7A6",
+          "#C4CBCA",
+          "#EBEFEF"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Ink Dark",
+        "canonical": "#DDE4E1",
+        "tonalRamp": [
+          "#0A0C0B",
+          "#222624",
+          "#3E4341",
+          "#5D6360",
+          "#7E8481",
+          "#A1A7A4",
+          "#C5CAC8",
+          "#ECEFEE"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Ink Soft",
+        "canonical": "#3F4947",
+        "tonalRamp": [
+          "#090C0B",
+          "#202725",
+          "#3B4442",
+          "#596462",
+          "#7A8583",
+          "#9DA8A5",
+          "#C3CBC9",
+          "#EAF0EF"
+        ]
+      },
+      "ink-soft-dark": {
+        "role": "neutral",
+        "displayName": "Ink Soft Dark",
+        "canonical": "#BEC9C6",
+        "tonalRamp": [
+          "#090C0B",
+          "#202725",
+          "#3C4442",
+          "#5A6461",
+          "#7B8582",
+          "#9EA7A5",
+          "#C3CBC9",
+          "#EBF0EE"
+        ]
+      },
+      "bar": {
+        "role": "neutral",
+        "displayName": "Bar",
+        "canonical": "#E9EFED",
+        "tonalRamp": [
+          "#0A0C0B",
+          "#232625",
+          "#3F4342",
+          "#5D6261",
+          "#7E8482",
+          "#A1A6A5",
+          "#C6CAC9",
+          "#ECEFEE"
+        ]
+      },
+      "bar-dark": {
+        "role": "neutral",
+        "displayName": "Bar Dark",
+        "canonical": "#1A2120",
+        "tonalRamp": [
+          "#090C0B",
+          "#212625",
+          "#3D4443",
+          "#5B6362",
+          "#7C8483",
+          "#9FA7A6",
+          "#C4CBCA",
+          "#EBEFEF"
+        ]
+      },
+      "transfer": {
+        "role": "neutral",
+        "displayName": "Transfer",
+        "canonical": "#CCE8E2",
+        "tonalRamp": [
+          "#050D0B",
+          "#192926",
+          "#324743",
+          "#4F6762",
+          "#6F8983",
+          "#93ABA6",
+          "#BBCECA",
+          "#E5F2EF"
+        ]
+      },
+      "transfer-dark": {
+        "role": "neutral",
+        "displayName": "Transfer Dark",
+        "canonical": "#334B47",
+        "tonalRamp": [
+          "#050D0C",
+          "#192926",
+          "#324743",
+          "#4F6763",
+          "#6F8984",
+          "#93ABA7",
+          "#BACECA",
+          "#E5F2EF"
+        ]
+      },
+      "no-category": {
+        "role": "neutral",
+        "displayName": "No Category",
+        "canonical": "#DDE4E1",
+        "tonalRamp": [
+          "#0A0C0B",
+          "#222624",
+          "#3E4341",
+          "#5D6360",
+          "#7E8481",
+          "#A1A7A4",
+          "#C5CAC8",
+          "#ECEFEE"
+        ]
+      },
+      "no-category-dark": {
+        "role": "neutral",
+        "displayName": "No Category Dark",
+        "canonical": "#303635",
+        "tonalRamp": [
+          "#090C0B",
+          "#222625",
+          "#3E4342",
+          "#5C6362",
+          "#7D8483",
+          "#A0A7A5",
+          "#C5CAC9",
+          "#ECEFEF"
+        ]
+      },
+      "cash": {
+        "role": "secondary",
+        "displayName": "Cash",
+        "canonical": "#FFB300",
+        "tonalRamp": [
+          "#120900",
+          "#332101",
+          "#593C00",
+          "#805905",
+          "#AB770B",
+          "#D69817",
+          "#F5BF67",
+          "#FEECD0"
+        ]
+      },
+      "card": {
+        "role": "secondary",
+        "displayName": "Card",
+        "canonical": "#FF7043",
+        "tonalRamp": [
+          "#1B0300",
+          "#451102",
+          "#752102",
+          "#A73509",
+          "#D94E1E",
+          "#FA7A53",
+          "#FFB49E",
+          "#FFE9E2"
+        ]
+      },
+      "bank": {
+        "role": "secondary",
+        "displayName": "Bank",
+        "canonical": "#42A5F5",
+        "tonalRamp": [
+          "#000C1B",
+          "#012744",
+          "#014573",
+          "#0665A4",
+          "#1E88D5",
+          "#57ACF4",
+          "#9DCFFD",
+          "#E1F1FF"
+        ]
+      },
+      "member-violet": {
+        "role": "tertiary",
+        "displayName": "Member Violet",
+        "canonical": "#8E4EC6",
+        "tonalRamp": [
+          "#140024",
+          "#350356",
+          "#581C85",
+          "#7B3BB0",
+          "#9D5FD6",
+          "#BF87F6",
+          "#D9B8FE",
+          "#F3EAFF"
+        ]
+      },
+      "member-orange": {
+        "role": "tertiary",
+        "displayName": "Member Orange",
+        "canonical": "#E8590C",
+        "tonalRamp": [
+          "#1A0400",
+          "#431401",
+          "#712601",
+          "#A23C05",
+          "#D6520C",
+          "#FB7A45",
+          "#FDB69B",
+          "#FEE9E2"
+        ]
+      },
+      "member-blue": {
+        "role": "tertiary",
+        "displayName": "Member Blue",
+        "canonical": "#1C7ED6",
+        "tonalRamp": [
+          "#000B1D",
+          "#012648",
+          "#00437A",
+          "#0562AE",
+          "#2885DC",
+          "#5BA9FB",
+          "#A1CEFF",
+          "#E3F0FF"
+        ]
+      },
+      "member-pink": {
+        "role": "tertiary",
+        "displayName": "Member Pink",
+        "canonical": "#D6336C",
+        "tonalRamp": [
+          "#1E0008",
+          "#4B001E",
+          "#7B0637",
+          "#B01252",
+          "#DC3C72",
+          "#FE6C95",
+          "#FDB1C1",
+          "#FEE8EC"
+        ]
+      },
+      "error": {
+        "role": "error",
+        "displayName": "Error",
+        "canonical": "#BA1A1A",
+        "tonalRamp": [
+          "#1F0000",
+          "#4D0002",
+          "#7F080B",
+          "#B51517",
+          "#DD453C",
+          "#FF7366",
+          "#FDB4AA",
+          "#FEE9E6"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "balance": {
+        "displayName": "Balance",
+        "purpose": "Account balances."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "App bar and empty state headings."
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Section headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Account and category names."
+      },
+      "amount": {
+        "displayName": "Amount",
+        "purpose": "Transaction amounts."
+      },
+      "detail": {
+        "displayName": "Detail",
+        "purpose": "Secondary line and time."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Day labels and buttons."
+      }
+    },
+    "shadows": [
+      {
+        "name": "money-block",
+        "value": "Material elevation 1",
+        "purpose": "Under the money block."
+      },
+      {
+        "name": "add-button",
+        "value": "Material elevation 6",
+        "purpose": "Under the \"+\" button."
+      }
+    ],
+    "motion": [
+      {
+        "name": "balance-count",
+        "value": "600ms easeOutCubic",
+        "purpose": "A changed balance counts to its new value."
+      },
+      {
+        "name": "row-arrival",
+        "value": "360ms easeOutCubic",
+        "purpose": "A new record makes room for itself."
+      },
+      {
+        "name": "author-tint",
+        "value": "900ms hold, 1100ms easeOut fade",
+        "purpose": "A new record is tinted in the color of its author."
+      },
+      {
+        "name": "list-expand",
+        "value": "200ms easeOutCubic",
+        "purpose": "The account list expands and collapses."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "one-column-max",
+        "value": "600px"
+      },
+      {
+        "name": "two-column",
+        "value": "840px"
+      },
+      {
+        "name": "two-column-max",
+        "value": "1080px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Money Block",
+      "kind": "card",
+      "refersTo": "money-block",
+      "description": "The one saturated surface: family accounts and balances.",
+      "html": "<div class=\"ds-money\"><button class=\"ds-account\"><span class=\"ds-account-badge\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><rect x=\"2\" y=\"5\" width=\"17\" height=\"11\" rx=\"1\"/><circle cx=\"10.5\" cy=\"10.5\" r=\"2.5\"/><path d=\"M22 9v10H6\"/></svg></span><span class=\"ds-account-text\"><span>Готівка</span><span class=\"ds-account-detail\">Готівка · спільний</span></span><span class=\"ds-account-end\"><span class=\"ds-account-amount\">2 370,00 ₴</span></span></button></div>",
+      "css": ".ds-money { padding: 4px 0; border-radius: 12px; background: #006A60; box-shadow: 0 1px 3px rgba(0,0,0,0.2); } .ds-account { font-family: Roboto, sans-serif; display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 16px; border: 0; border-radius: 12px; background: transparent; color: #FFFFFF; font-size: 16px; line-height: 1.5; text-align: left; cursor: pointer; } .ds-account:hover { background: rgba(127,127,127,0.12); } .ds-account:active { background: rgba(127,127,127,0.2); } .ds-account:focus-visible { outline: 3px solid #FFFFFF; outline-offset: -3px; } .ds-account-badge { display: flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: #FFEBBD; color: #704F00; } .ds-account-text { display: flex; flex: 1; flex-direction: column; } .ds-account-end { display: flex; flex-direction: column; align-items: flex-end; } .ds-account-detail { color: #9EF2E4; font-size: 14px; line-height: 1.43; } .ds-account-amount { font-size: 22px; font-weight: 600; line-height: 1.27; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Amount Row",
+      "kind": "custom",
+      "refersTo": "amount-row",
+      "description": "Any record with money: badge, name, details, amount.",
+      "html": "<button class=\"ds-tx\"><span class=\"ds-tx-badge\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><rect x=\"2\" y=\"5\" width=\"17\" height=\"11\" rx=\"1\"/><circle cx=\"10.5\" cy=\"10.5\" r=\"2.5\"/><path d=\"M22 9v10H6\"/></svg></span><span class=\"ds-tx-text\"><span>Продукти</span><span class=\"ds-tx-detail\"><b style=\"color:#B34509;font-weight:500\">Андрій</b> · Картка</span></span><span class=\"ds-tx-end\"><span class=\"ds-tx-amount\">−842,50 ₴</span><span class=\"ds-tx-detail\">12:05</span></span></button>",
+      "css": ".ds-tx { font-family: Roboto, sans-serif; display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 16px; border: 0; border-radius: 12px; background: transparent; color: #161D1C; font-size: 16px; line-height: 1.5; text-align: left; cursor: pointer; } .ds-tx:hover { background: rgba(127,127,127,0.12); } .ds-tx:active { background: rgba(127,127,127,0.2); } .ds-tx:focus-visible { outline: 3px solid #161D1C; outline-offset: -3px; } .ds-tx-badge { display: flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: #D2EBD3; color: #2B5B2D; } .ds-tx-text { display: flex; flex: 1; flex-direction: column; } .ds-tx-end { display: flex; flex-direction: column; align-items: flex-end; } .ds-tx-detail { color: #3F4947; font-size: 14px; line-height: 1.43; } .ds-tx-amount { font-size: 16px; font-weight: 600; line-height: 1.27; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Tone Badge",
+      "kind": "custom",
+      "refersTo": "tone-badge",
+      "description": "A round badge in a readable tone of the category or account color.",
+      "html": "<span class=\"ds-badge\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><rect x=\"2\" y=\"5\" width=\"17\" height=\"11\" rx=\"1\"/><circle cx=\"10.5\" cy=\"10.5\" r=\"2.5\"/><path d=\"M22 9v10H6\"/></svg></span>",
+      "css": ".ds-badge { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: #FFEBBD; color: #704F00; }"
+    },
+    {
+      "name": "Add Button",
+      "kind": "button",
+      "refersTo": "fab",
+      "description": "The single primary action: record an expense.",
+      "html": "<button class=\"ds-fab\" aria-label=\"Додати витрату\"><svg width=\"32\" height=\"32\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg></button>",
+      "css": ".ds-fab { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border: 0; border-radius: 16px; background: #9EF2E4; color: #005048; box-shadow: 0 3px 8px rgba(0,0,0,0.25); cursor: pointer; } .ds-fab:hover { background: #92E5D8; } .ds-fab:active { background: #8EE0D2; } .ds-fab:focus-visible { outline: 3px solid #161D1C; outline-offset: 2px; }"
+    },
+    {
+      "name": "Filled Button",
+      "kind": "button",
+      "refersTo": "button-filled",
+      "description": "The one action of an empty or error state.",
+      "html": "<button class=\"ds-filled\">Додати рахунок</button>",
+      "css": ".ds-filled { font-family: Roboto, sans-serif; height: 40px; padding: 0 24px; border: 0; border-radius: 9999px; background: #006A60; color: #FFFFFF; font-size: 14px; font-weight: 500; cursor: pointer; } .ds-filled:hover { background: #14766C; } .ds-filled:active { background: #1A7A70; } .ds-filled:focus-visible { outline: 3px solid #161D1C; outline-offset: 2px; }"
+    },
+    {
+      "name": "Navigation Bar",
+      "kind": "nav",
+      "refersTo": "navigation-bar",
+      "description": "Four labelled destinations; the selected icon sits in a pill.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-nav-on\" href=\"#\" aria-current=\"page\"><span></span>Головна</a><a class=\"ds-nav-item\" href=\"#\"><span></span>Бюджет</a></nav>",
+      "css": ".ds-nav { font-family: Roboto, sans-serif; display: flex; justify-content: space-around; align-items: center; height: 80px; background: #E9EFED; } .ds-nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #3F4947; font-size: 12px; font-weight: 500; text-decoration: none; } .ds-nav-item span { width: 64px; height: 32px; border-radius: 16px; } .ds-nav-on { color: #161D1C; } .ds-nav-on span { background: #CCE8E2; } .ds-nav-item:hover span { background: #D5DEDB; } .ds-nav-item:active span { background: #C8D3CF; } .ds-nav-item:focus-visible { outline: 3px solid #161D1C; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Shared Wallet",
+    "overview": "Open the wallet and the money is right there. One deep teal block holds the balances, and everything around it is quiet enough to read at a glance. The screen is dense and practical: it answers \"how much is there\" and \"what changed\" before anything else, and it never makes the user hunt for a number.\n\nThe wallet belongs to two people, so it shows whose hand was in it. Each partner has a name color, each category keeps the icon and color the family chose, and a new record is briefly tinted in the color of the person who added it. Color is warm and present, but it always says something.\n\nThe system is Material 3 on both platforms, seeded from teal, with a small set of roles of its own. It rejects two looks: the cold bank (grey-blue formality, small dense tables, a dry tone) and the crypto exchange (neon, dark gradients, charts for the sake of charts). The home screen is the reference implementation. Older screens may still use raw `Colors.*` values; bring them to this system when they are reworked.",
+    "keyCharacteristics": [
+      "One saturated teal block per screen, reserved for the family's money",
+      "Pastel round badges on the left, tabular amounts on the right",
+      "Every accent color stands for a category, an account type or a person",
+      "Flat surfaces, grouped by proximity instead of stacked cards",
+      "Motion that shows money moving, and nothing else"
+    ],
+    "rules": [
+      {
+        "name": "The One Wallet Rule",
+        "body": "A screen has at most one large saturated surface, and it holds money. If a second block wants teal, it is not the most important thing on the screen.",
+        "section": "colors"
+      },
+      {
+        "name": "The Meaning Rule",
+        "body": "Every accent color stands for a category, an account type, a person or an action. If you cannot say what a color means, remove it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tone Rule",
+        "body": "A color picked by a user or sent by the server never goes on the screen as it is. Pass it through `toneOf()`, which keeps the hue and guarantees at least 4.5:1 between the icon and the badge.",
+        "section": "colors"
+      },
+      {
+        "name": "The Aligned Digits Rule",
+        "body": "Every amount uses tabular figures and weight 600, and comes from `toMoney()`: Ukrainian grouping, the currency symbol and a real minus sign (−).",
+        "section": "typography"
+      },
+      {
+        "name": "The Text Role Rule",
+        "body": "Take styles from `Theme.of(context).textTheme`. A hard-coded font size breaks the scale and the system font setting.",
+        "section": "typography"
+      },
+      {
+        "name": "The Room for a Name Rule",
+        "body": "An amount stays on the right only while the name keeps room for about a dozen letters. Otherwise it moves under the name. The decision is measured from the real text, not from the screen size or the font scale alone.",
+        "section": "layout"
+      }
+    ],
+    "dos": [
+      "Do put the family's money on the one Wallet Teal block (#006A60, dark theme #005048).",
+      "Do take colors from `ColorScheme` and `lib/shared/themes/app_colors.dart`, and check both themes.",
+      "Do build lists of money from `AmountRow` and `ToneBadge`.",
+      "Do back every color with text, an icon or a sign: \"+\" and \"−\" for income and expense, a written name for a person.",
+      "Do keep touch targets at 48px or more and test at 360px wide with a font scale of 1.3 and 2.0.",
+      "Do respect the system setting that turns animations off."
+    ],
+    "donts": [
+      "Don't look like a cold bank: no grey-blue formality, small dense tables or dry tone.",
+      "Don't look like a crypto exchange: no neon, dark gradients or charts for the sake of charts.",
+      "Don't use `Colors.red`, `Colors.green`, `Colors.blue` or hex values inside a screen.",
+      "Don't wrap every row in its own card or separate rows with dividers.",
+      "Don't add balances in different currencies into one total.",
+      "Don't animate anything that has not changed."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "af9bf5b99c3e6a7c4ddef9a32ce813e3e3c10539f3c1dc761132464c60395a56"
+  }
+}

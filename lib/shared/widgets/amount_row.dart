@@ -1,37 +1,49 @@
+import 'package:family_budget/shared/widgets/tone_badge.dart';
 import 'package:flutter/material.dart';
 
-/// An icon, a name with details and an amount. The amount moves under the name when they do not fit side by side.
+/// A badge, a name with details and an amount. The amount moves under the name when they do not fit side by side.
 class AmountRow extends StatelessWidget {
   const AmountRow({
     super.key,
-    required this.icon,
-    this.iconLabel,
+    required this.badge,
+    this.badgeLabel,
     required this.title,
     required this.details,
     required this.amount,
     required this.amountStyle,
     this.time,
+    this.name,
+    this.nameColor,
+    this.color,
+    this.secondaryColor,
     this.borderRadius,
     this.onTap,
   });
 
-  /// Where the text starts: the side padding, the icon and the gap after it.
-  static const textInset = _sidePadding + _iconSize + _iconGap;
+  /// Where the text starts: the side padding, the badge and the gap after it.
+  static const textInset = _sidePadding + ToneBadge.defaultSize + _badgeGap;
 
   static const _sidePadding = 16.0;
-  static const _iconSize = 24.0;
-  static const _iconGap = 16.0;
+  static const _badgeGap = 12.0;
   static const _amountGap = 12.0;
 
-  final IconData icon;
+  final Widget badge;
 
-  /// Read by a screen reader when the icon says something that the text does not.
-  final String? iconLabel;
+  /// Read by a screen reader when the row says something only with a sign or a color.
+  final String? badgeLabel;
   final String title;
   final String details;
   final String amount;
   final TextStyle? amountStyle;
   final String? time;
+
+  /// Who made the record. Comes before the details in its own color.
+  final String? name;
+  final Color? nameColor;
+
+  /// Text colors for a surface other than the default one.
+  final Color? color;
+  final Color? secondaryColor;
   final BorderRadius? borderRadius;
   final VoidCallback? onTap;
 
@@ -39,10 +51,10 @@ class AmountRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final secondaryStyle = theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant);
+    final secondaryStyle = theme.textTheme.bodyMedium?.copyWith(color: secondaryColor ?? colors.onSurfaceVariant);
     final amountText = Text(
       amount,
-      style: amountStyle?.copyWith(fontWeight: FontWeight.w600, fontFeatures: const [FontFeature.tabularFigures()]),
+      style: amountStyle?.copyWith(color: color ?? amountStyle?.color, fontWeight: FontWeight.w600, fontFeatures: const [FontFeature.tabularFigures()]),
     );
 
     return InkWell(
@@ -52,18 +64,25 @@ class AmountRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: _sidePadding, vertical: 8),
         child: Row(
           children: [
-            Icon(icon, size: _iconSize, color: colors.onSurfaceVariant, semanticLabel: iconLabel),
-            const SizedBox(width: _iconGap),
+            Semantics(label: badgeLabel, child: badge),
+            const SizedBox(width: _badgeGap),
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final isStacked = !_fitsOnOneLine(context, amountText, constraints.maxWidth);
+                  final rest = [details, if (isStacked) ?time].where((text) => text.isNotEmpty).join(' · ');
                   final description = Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyLarge),
-                      Text(
-                        [details, if (isStacked) ?time].where((text) => text.isNotEmpty).join(' · '),
+                      Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyLarge?.copyWith(color: color)),
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            if (name != null) TextSpan(text: name, style: TextStyle(color: nameColor, fontWeight: FontWeight.w500)),
+                            if (name != null && rest.isNotEmpty) const TextSpan(text: ' · '),
+                            TextSpan(text: rest),
+                          ],
+                        ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: secondaryStyle,

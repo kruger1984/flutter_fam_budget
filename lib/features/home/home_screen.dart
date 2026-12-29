@@ -2,10 +2,13 @@ import 'dart:math' as math;
 
 import 'package:family_budget/core/services/notification_service.dart';
 import 'package:family_budget/features/account/providers/account_pod.dart';
+import 'package:family_budget/features/account/models/account_type.dart';
 import 'package:family_budget/features/account/widgets/account_list.dart';
+import 'package:family_budget/features/account/widgets/account_type_badge.dart';
 import 'package:family_budget/features/account/widgets/create_or_edit_account_sheet.dart';
 import 'package:family_budget/features/transaction/providers/transaction_pod.dart';
 import 'package:family_budget/features/transaction/widgets/recent_transactions.dart';
+import 'package:family_budget/shared/themes/app_colors.dart';
 import 'package:family_budget/shared/widgets/connection_error_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -130,7 +133,7 @@ class _Section extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // The title is quieter than the balances and starts on the same line as the row icons.
+        // The title is quieter than the balances and starts on the same line as the row badges.
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
@@ -152,6 +155,14 @@ class _NoAccounts extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 48),
       child: Column(
         children: [
+          ExcludeSemantics(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 12,
+              children: [for (final type in AccountType.values) AccountTypeBadge(type: type, size: 56)],
+            ),
+          ),
+          const SizedBox(height: 24),
           Text('Рахунків ще немає', textAlign: TextAlign.center, style: textTheme.titleLarge),
           const SizedBox(height: 8),
           Text(
@@ -178,6 +189,7 @@ class _AccountsPlaceholder extends StatelessWidget {
       label: 'Завантаження рахунків',
       child: Card(
         margin: EdgeInsets.zero,
+        color: Theme.of(context).colorScheme.moneySurface,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(
@@ -189,8 +201,8 @@ class _AccountsPlaceholder extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Row(
                       children: [
-                        const _PlaceholderBar(width: 24, height: 24),
-                        const SizedBox(width: 16),
+                        const _PlaceholderBar(width: 40, height: 40),
+                        const SizedBox(width: 12),
                         _PlaceholderBar(width: nameWidth, height: 12),
                         const Spacer(),
                         const _PlaceholderBar(width: 88, height: 16),
@@ -216,8 +228,8 @@ class _PlaceholderBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(4),
+        color: Theme.of(context).colorScheme.onMoneySurface.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(height / 2),
       ),
       child: SizedBox(width: width, height: height),
     );
