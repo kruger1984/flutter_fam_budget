@@ -6,6 +6,7 @@ import 'package:family_budget/features/family/providers/family_pod.dart';
 import 'package:family_budget/features/transaction/models/transaction.dart';
 import 'package:family_budget/features/transaction/models/transaction_type.dart';
 import 'package:family_budget/features/transaction/providers/transaction_pod.dart';
+import 'package:family_budget/shared/widgets/amount_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -101,7 +102,6 @@ class _TransactionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final tx = transaction;
     final isTransfer = tx.type == TransactionType.transfer;
     final isIncome = tx.type == TransactionType.income;
@@ -109,66 +109,24 @@ class _TransactionRow extends StatelessWidget {
     final accountName = isTransfer && account != null && targetAccount != null
         ? '${account!.name} → ${targetAccount!.name}'
         : account?.name;
-    final time = tx.createdAt?.toLocal().toTime();
-    // With a large system font the title and the amount do not fit on one line.
-    final isLargeText = MediaQuery.textScalerOf(context).scale(1) > 1.4;
-    final secondaryStyle = theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant);
-    final details = [?author, ?accountName, if (isLargeText) ?time].join(' · ');
-
-    final title = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          isTransfer ? 'Переказ' : tx.category?.name ?? 'Без категорії',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.bodyLarge,
-        ),
-        Text(details, maxLines: 2, overflow: TextOverflow.ellipsis, style: secondaryStyle),
-      ],
-    );
+    final details = [?author, ?accountName].join(' · ');
     final sign = isTransfer ? '' : (isIncome ? '+' : '−');
-    final amount = Text(
-      '$sign${tx.amount.toMoney(tx.currency)}',
-      style: theme.textTheme.bodyLarge?.copyWith(
-        color: isIncome ? colors.primary : null,
-        fontWeight: FontWeight.w600,
-        fontFeatures: const [FontFeature.tabularFigures()],
-      ),
-    );
 
-    return InkWell(
-      onTap: account == null ? null : () => context.push('/transactions', extra: account),
+    return AmountRow(
+      icon: switch (tx.type) {
+        TransactionType.expense => Icons.arrow_upward,
+        TransactionType.income => Icons.arrow_downward,
+        TransactionType.transfer => Icons.swap_horiz,
+      },
+      // A transfer is already named in the title.
+      iconLabel: isTransfer ? null : (isIncome ? 'Дохід' : 'Витрата'),
+      title: isTransfer ? 'Переказ' : tx.category?.name ?? 'Без категорії',
+      details: details,
+      amount: '$sign${tx.amount.toMoney(tx.currency)}',
+      amountStyle: theme.textTheme.bodyLarge?.copyWith(color: isIncome ? theme.colorScheme.primary : null),
+      time: tx.createdAt?.toLocal().toTime(),
       borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Row(
-          children: [
-            // The icon column matches the account list, so names and amounts share the same edges.
-            Icon(
-              switch (tx.type) {
-                TransactionType.expense => Icons.arrow_upward,
-                TransactionType.income => Icons.arrow_downward,
-                TransactionType.transfer => Icons.swap_horiz,
-              },
-              color: colors.onSurfaceVariant,
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: isLargeText
-                  ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [title, const SizedBox(height: 4), amount])
-                  : title,
-            ),
-            if (!isLargeText) ...[
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [amount, if (time != null) Text(time, style: secondaryStyle)],
-              ),
-            ],
-          ],
-        ),
-      ),
+      onTap: account == null ? null : () => context.push('/transactions', extra: account),
     );
   }
 }

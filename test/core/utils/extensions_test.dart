@@ -10,7 +10,7 @@ void main() {
     expect(plain(237000.toMoney(Currency.usd)), r'2 370,00 $');
     expect(plain(20200.toMoney(Currency.uah)), '202,00 ₴');
     expect(plain(123456789.toMoney(Currency.eur)), '1 234 567,89 €');
-    expect(plain((-150).toMoney(Currency.uah)), '-1,50 ₴');
+    expect(plain((-150).toMoney(Currency.uah)), '−1,50 ₴');
   });
 
   test('toRelativeDay() називає сьогодні та вчора словами', () {

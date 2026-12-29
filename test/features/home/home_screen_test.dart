@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:family_budget/core/utils/talker_pod.dart';
 import 'package:family_budget/features/account/models/account.dart';
 import 'package:family_budget/features/account/models/account_type.dart';
@@ -155,6 +157,41 @@ void main() {
     final transactionsTitle = tester.getTopLeft(find.text('Останні операції'));
     expect(transactionsTitle.dy, accountsTitle.dy);
     expect(transactionsTitle.dx, greaterThan(accountsTitle.dx));
+  });
+
+  testWidgets('велика сума на вузькому екрані переходить під назву рахунку', (tester) async {
+    when(() => accountRepository.getList()).thenAnswer(
+      (_) async => [account(1, name: 'Каса', balance: 100), account(2, name: 'Відпустка', balance: 123456789)],
+    );
+    // У тестовому шрифті кожна літера квадратна, тому екран ширший за справжній вузький телефон.
+    await pumpHome(tester, size: const Size(480, 900));
+
+    final small = tester.getTopLeft(find.textContaining('1,00'));
+    final large = tester.getTopLeft(find.textContaining('567,89'));
+    expect(small.dx, greaterThan(tester.getTopRight(find.text('Каса')).dx));
+    expect(large.dx, tester.getTopLeft(find.text('Відпустка')).dx);
+    expect(large.dy, greaterThan(tester.getBottomLeft(find.text('Відпустка')).dy));
+  });
+
+  testWidgets('операції завантажуються одночасно з рахунками', (tester) async {
+    final accounts = Completer<List<Account>>();
+    when(() => accountRepository.getList()).thenAnswer((_) => accounts.future);
+    await pumpHome(tester);
+
+    expect(find.bySemanticsLabel('Завантаження рахунків'), findsOneWidget);
+    expect(find.textContaining('Андрій'), findsOneWidget);
+
+    accounts.complete([account(1)]);
+    await tester.pumpAndSettle();
+    expect(find.text('Готівка · спільний'), findsOneWidget);
+  });
+
+  testWidgets('диктор називає тип операції', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpHome(tester);
+
+    expect(find.bySemanticsLabel(RegExp('Витрата')), findsOneWidget);
+    semantics.dispose();
   });
 
   testWidgets('кнопка «+» відкриває форму витрати', (tester) async {
