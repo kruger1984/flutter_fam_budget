@@ -64,8 +64,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         bottom: false,
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final hasAccounts = accountsState.value?.isNotEmpty ?? false;
-            final isTwoColumn = hasAccounts && constraints.maxWidth >= _twoColumnMinWidth;
+            // The transactions load together with the accounts, so the sections do not appear one after another.
+            final hasSections = accountsState.when(
+              data: (accounts) => accounts.isNotEmpty,
+              error: (_, _) => false,
+              loading: () => true,
+            );
+            final isTwoColumn = hasSections && constraints.maxWidth >= _twoColumnMinWidth;
             // On a wide screen the amounts would end up too far from the names.
             final contentWidth = isTwoColumn ? _twoColumnMaxWidth : _oneColumnMaxWidth;
             final sidePadding = math.max(16.0, (constraints.maxWidth - contentWidth) / 2);
@@ -75,42 +80,42 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               // The bottom padding keeps the last row clear of the floating button.
               padding: EdgeInsets.fromLTRB(sidePadding, 8, sidePadding, 96),
               children: accountsState.when(
-                data: (accounts) {
-                  if (accounts.isEmpty) return const [_NoAccounts()];
-
-                  final accountSection = _Section(
-                    title: 'Рахунки',
-                    child: AccountList(
-                      accounts: accounts,
-                      onTap: (account) => context.push('/transactions', extra: account),
-                    ),
-                  );
-                  const transactionSection = _Section(title: 'Останні операції', child: RecentTransactions());
-
-                  if (isTwoColumn) {
-                    return [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(child: accountSection),
-                          const SizedBox(width: 24),
-                          const Expanded(child: transactionSection),
-                        ],
+                data: (accounts) => accounts.isEmpty
+                    ? const [_NoAccounts()]
+                    : _sections(
+                        isTwoColumn: isTwoColumn,
+                        accounts: AccountList(
+                          accounts: accounts,
+                          onTap: (account) => context.push('/transactions', extra: account),
+                        ),
                       ),
-                    ];
-                  }
-                  return [accountSection, const SizedBox(height: 24), transactionSection];
-                },
                 error: (_, _) => [
                   ConnectionErrorView(isLoading: accountsState.isLoading, onRetry: () => ref.invalidate(accountProvider)),
                 ],
-                loading: () => const [_Section(title: 'Рахунки', child: _AccountsPlaceholder())],
+                loading: () => _sections(isTwoColumn: isTwoColumn, accounts: const _AccountsPlaceholder()),
               ),
             );
           },
         ),
       ),
     );
+  }
+
+  List<Widget> _sections({required bool isTwoColumn, required Widget accounts}) {
+    final accountSection = _Section(title: 'Рахунки', child: accounts);
+    const transactionSection = _Section(title: 'Останні операції', child: RecentTransactions());
+
+    if (!isTwoColumn) return [accountSection, const SizedBox(height: 24), transactionSection];
+    return [
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: accountSection),
+          const SizedBox(width: 24),
+          const Expanded(child: transactionSection),
+        ],
+      ),
+    ];
   }
 }
 
@@ -169,8 +174,52 @@ class _AccountsPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      container: true,
       label: 'Завантаження рахунків',
-      child: const Card(margin: EdgeInsets.zero, child: SizedBox(height: 188, width: double.infinity)),
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            children: [
+              for (final nameWidth in const [96.0, 128.0, 80.0])
+                SizedBox(
+                  height: 60,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      children: [
+                        const _PlaceholderBar(width: 24, height: 24),
+                        const SizedBox(width: 16),
+                        _PlaceholderBar(width: nameWidth, height: 12),
+                        const Spacer(),
+                        const _PlaceholderBar(width: 88, height: 16),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlaceholderBar extends StatelessWidget {
+  const _PlaceholderBar({required this.width, required this.height});
+
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: SizedBox(width: width, height: height),
     );
   }
 }
