@@ -17,3 +17,6 @@ class AlreadyInFamilyException extends FamilyException {
 class UnknownFamilyException extends FamilyException {
   UnknownFamilyException([String? message]) : super(message ?? 'Something went wrong');
 }
+
+/// The active family exists, but the server could not be reached or failed.
+class FamilyUnavailableException implements Exception {}

@@ -86,7 +86,7 @@ git clone https://github.com/kruger1984/flutter_fam_budget.git
 cd flutter_fam_budget
 flutter pub get
 dart run build_runner build -d
-flutter run --dart-define=API_BASE_URL=https://api.yourdomain.com/
+flutter run --dart-define=API_BASE_URL=https://api.yourdomain.com/api/
 ```
 
 ### Environment variables
@@ -95,7 +95,7 @@ Configuration is passed with `--dart-define`:
 
 | Variable | Description |
 |---|---|
-| `API_BASE_URL` | Base URL of the backend API |
+| `API_BASE_URL` | Base URL of the backend API, including `api/` and the trailing slash |
 | `DEV_AUTH_TOKEN` | Optional. A token for skipping sign-in during development |
 
 In Android Studio / IntelliJ, add them under **Run → Edit Configurations… → Additional run args**.

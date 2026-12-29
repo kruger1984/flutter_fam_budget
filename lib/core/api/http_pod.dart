@@ -33,10 +33,13 @@ Dio dio(Ref ref) {
       );
       return id?.toString();
     },
-    onUnauthorized: () {
+    onUnauthorized: (rejectedToken) {
       Future<void>(() async {
-        await ref.read(authTokenStoreProvider).clearToken();
-        await ref.read(appCacheProvider).remove(namespace: 'auth', key: 'active_family_id');
+        final store = ref.read(authTokenStoreProvider);
+        // A late 401 for an old token must not end the current session.
+        if (await store.readToken() != rejectedToken) return;
+
+        await store.clearToken();
         ref.read(authSessionRevisionProvider.notifier).afterUnauthorized();
       });
     },

@@ -18,14 +18,16 @@ import 'package:talker/talker.dart';
 part 'auth_repository.g.dart';
 
 class AuthRepository {
-  AuthRepository(this._api, this._talker, this._store);
+  AuthRepository(this._api, this._talker, this._store, {String devAuthToken = const String.fromEnvironment('DEV_AUTH_TOKEN')})
+    : _devAuthToken = devAuthToken;
 
   final ApiClient _api;
   final Talker _talker;
   final AuthTokenStore _store;
+  final String _devAuthToken;
+  bool _devAuthTokenApplied = false;
 
   static const _googleScopes = <String>['https://www.googleapis.com/auth/userinfo.profile', 'https://www.googleapis.com/auth/userinfo.email'];
-  static const _devAuthToken = String.fromEnvironment('DEV_AUTH_TOKEN');
 
   /// POST body matches common Laravel/Sanctum-style APIs; adjust path/body per backend.
   Future<AuthSession> login({required String email, required String password}) async {
@@ -111,34 +113,24 @@ class AuthRepository {
     }
   }
 
-  /// Common helper: exchange provider token for app token, persist, and load user.
+  /// Common helper: exchange provider token for app token and persist it.
   Future<AuthSession> loginWithSocialToken({required String provider, required String token}) async {
     try {
       _talker.info('AuthRepository: loginWithSocialToken started (provider=$provider)');
 
-      // Legacy-compatible endpoint; adjust path/query if your backend differs.
-      final raw = await _api.get(path: 'social-auth/$provider/callback', queryParameters: <String, dynamic>{'provider': provider, 'token': token});
+      final raw = await _api.post(path: 'auth/social', body: {'provider': provider, 'token': token});
 
-      final map = raw as Map<String, dynamic>;
-      final appToken = map['token'] as String?;
+      final data = (raw as Map<String, dynamic>)['data'];
+      final appToken = data is Map<String, dynamic> ? data['token'] as String? : null;
       if (appToken == null || appToken.isEmpty) {
         throw ApiException('Social login response has no token', 0);
       }
 
-      await _store.saveToken(appToken);
+      final userJson = data['user'];
+      final user = userJson is Map<String, dynamic> ? User.fromJson(userJson) : null;
 
-      // Optionally load user profile so UI gets user immediately.
-      try {
-        final profileRaw = await _api.get(path: 'auth/me');
-        final profileMap = profileRaw as Map<String, dynamic>;
-        final item = profileMap['item'] ?? profileMap['user'] ?? profileMap['data'];
-        final user = item is Map<String, dynamic> ? User.fromJson(item) : null;
-        return AuthSession(token: appToken, user: user);
-      } catch (e, st) {
-        _talker.warning('Failed to load profile after social login: $e');
-        _talker.handle(e, st, 'profile after social login');
-        return AuthSession(token: appToken, user: null);
-      }
+      await _store.saveToken(appToken);
+      return AuthSession(token: appToken, user: user);
     } on ApiException {
       rethrow;
     } catch (e, st) {
@@ -162,7 +154,9 @@ class AuthRepository {
   Future<AuthSession?> restoreSession() async {
     // Local/dev shortcut: allow injecting a pre-issued backend token at runtime.
     // Run with: flutter run --dart-define=DEV_AUTH_TOKEN="your_token"
-    if (_devAuthToken.isNotEmpty) {
+    // Applied once per launch: a token rejected with 401 must not be saved again.
+    if (_devAuthToken.isNotEmpty && !_devAuthTokenApplied) {
+      _devAuthTokenApplied = true;
       final current = await _store.readToken();
       if (current != _devAuthToken) {
         await _store.saveToken(_devAuthToken);
@@ -193,8 +187,15 @@ class AuthRepository {
     }
   }
 
+  /// Revokes the token on the server, then clears it locally even if the server is unreachable.
   Future<void> logout() async {
-    await _store.clearToken();
+    try {
+      await _api.post(path: 'auth/logout').timeout(const Duration(seconds: 5));
+    } catch (e) {
+      _talker.warning('AuthRepository: server logout failed: $e');
+    } finally {
+      await _store.clearToken();
+    }
   }
 
   Future<User> getUser() async {

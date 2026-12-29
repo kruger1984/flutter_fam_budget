@@ -29,7 +29,7 @@ class AccountRepository {
   }) async {
     try {
       final response = await _api.post(
-        path: 'accounts',
+        path: 'v1/accounts',
         body: {'name': name, 'type': type.name, 'currency': currency.name.toUpperCase(), 'balance': balance, 'is_personal': isPersonal},
       );
       final Map<String, dynamic> data = response['data'];
@@ -53,7 +53,7 @@ class AccountRepository {
   }) async {
     try {
       final response = await _api.put(
-        path: 'accounts/$id',
+        path: 'v1/accounts/$id',
         data: {'name': name, 'type': type!.name},
       );
 
@@ -89,7 +89,7 @@ class AccountRepository {
 
     try {
       _talker.debug('🏠 request get user accounts from API');
-      final response = await _api.get(path: 'accounts');
+      final response = await _api.get(path: 'v1/accounts');
       final List<dynamic> data = response['data'];
 
       await _cache.putRaw(
@@ -108,7 +108,7 @@ class AccountRepository {
 
   Future<void> delete(int id) async {
     try {
-      await _api.delete(path: 'accounts/$id');
+      await _api.delete(path: 'v1/accounts/$id');
       final familyId = await _cache.getRaw(namespace: 'auth', key: 'active_family_id');
       if (familyId != null) {
         await _cache.remove(namespace: 'accounts', key: 'user_accounts_family_$familyId');

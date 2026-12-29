@@ -54,9 +54,10 @@ void main() {
     final store = MemoryAuthTokenStore();
     final dio = Dio(BaseOptions(baseUrl: 'http://localhost/'));
     DioAdapter(dio: dio, matcher: const UrlRequestMatcher(matchMethod: true))
-      .onPost('auth/login', (server) {
+      ..onPost('auth/login', (server) {
         return server.reply(200, {'token': 'tok'});
-      });
+      })
+      ..onPost('auth/logout', (server) => server.reply(204, null));
 
     final container = ProviderContainer(
       overrides: [

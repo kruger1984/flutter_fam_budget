@@ -53,3 +53,6 @@ PLAN.md
 
 # Claude Code personal settings
 .claude/settings.local.json
+
+# Local dart-defines (contains a dev token)
+/dart_defines.dev.json

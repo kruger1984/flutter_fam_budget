@@ -78,7 +78,7 @@ void main() {
 
     when(
       () => mockApi.post(
-        path: 'accounts',
+        path: 'v1/accounts',
         body: any(named: 'body'),
       ),
     ).thenAnswer((_) async => mockJsonResponse);
@@ -126,7 +126,7 @@ void main() {
 
     when(
       () => mockApi.put(
-        path: 'accounts/$accountId',
+        path: 'v1/accounts/$accountId',
         data: any(named: 'data'),
       ),
     ).thenAnswer((_) async => mockJsonResponse);
@@ -136,7 +136,7 @@ void main() {
 
     // 3. ASSERT
     expect(result, isA<Account>());
-    verify(() => mockApi.put(path: 'accounts/$accountId', data: any(named: 'data'))).called(1);
+    verify(() => mockApi.put(path: 'v1/accounts/$accountId', data: any(named: 'data'))).called(1);
     verify(() => mockCache.remove(namespace: 'accounts', key: 'user_accounts_family_$familyId')).called(1);
   });
 
@@ -155,7 +155,7 @@ void main() {
 
     when(() => mockCache.getRaw(namespace: 'auth', key: 'active_family_id')).thenAnswer((_) async => familyId.toString());
 
-    when(() => mockApi.get(path: 'accounts')).thenAnswer((_) async => mockJsonResponse);
+    when(() => mockApi.get(path: 'v1/accounts')).thenAnswer((_) async => mockJsonResponse);
     when(
       () => mockCache.putRaw(
         namespace: any(named: 'namespace'),
@@ -205,7 +205,7 @@ void main() {
     await repository.delete(accountId);
 
     // 3. ASSERT
-    verify(() => mockApi.delete(path: 'accounts/$accountId')).called(1);
+    verify(() => mockApi.delete(path: 'v1/accounts/$accountId')).called(1);
     verify(() => mockCache.remove(namespace: 'accounts', key: 'user_accounts_family_$familyId')).called(1);
   });
 }

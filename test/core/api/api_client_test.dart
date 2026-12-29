@@ -6,6 +6,7 @@ import 'package:family_budget/core/api/api_exception.dart';
 import 'package:family_budget/core/api/dio_factory.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http_mock_adapter/http_mock_adapter.dart';
+import 'package:talker/talker.dart';
 
 HttpRequestMatcher _pathMatch() => const UrlRequestMatcher(matchMethod: true);
 
@@ -72,18 +73,52 @@ void main() {
       expect(seenAuth, 'Bearer tok');
     });
 
-    test('invokes onUnauthorized when the server responds with 401', () async {
-      var unauthorized = false;
+    test('passes the rejected token to onUnauthorized when the server responds with 401', () async {
+      String? rejectedToken;
       final dio = DioFactory.create(
         baseUrl: 'https://example.test/api/',
-        onUnauthorized: () => unauthorized = true,
+        getToken: () async => 'tok',
+        onUnauthorized: (token) => rejectedToken = token,
       );
       DioAdapter(dio: dio, matcher: _pathMatch())
         .onGet('gate', (server) => server.reply(401, {'message': 'nope'}));
 
       final client = ApiClient(dio);
       await expectLater(client.get(path: 'gate'), throwsA(isA<ApiException>()));
-      expect(unauthorized, isTrue);
+      expect(rejectedToken, 'tok');
+    });
+
+    test('does not invoke onUnauthorized for a request sent without a token', () async {
+      var unauthorized = false;
+      final dio = DioFactory.create(
+        baseUrl: 'https://example.test/api/',
+        onUnauthorized: (_) => unauthorized = true,
+      );
+      DioAdapter(dio: dio, matcher: _pathMatch())
+        .onGet('gate', (server) => server.reply(401, {'message': 'nope'}));
+
+      await expectLater(ApiClient(dio).get(path: 'gate'), throwsA(isA<ApiException>()));
+      expect(unauthorized, isFalse);
+    });
+
+    test('does not log tokens', () async {
+      final talker = Talker(settings: TalkerSettings(useConsoleLogs: false));
+      final dio = DioFactory.create(
+        baseUrl: 'https://example.test/api/',
+        getToken: () async => 'secret-bearer',
+        talker: talker,
+      );
+      DioAdapter(dio: dio, matcher: _pathMatch())
+        ..onGet('me', (server) => server.reply(200, {'id': 1}))
+        ..onPost('auth/social', (server) => server.reply(200, {'token': 'secret-app'}));
+
+      final client = ApiClient(dio);
+      await client.get(path: 'me');
+      await client.post(path: 'auth/social', body: {'token': 'secret-google'});
+
+      final log = talker.history.map((entry) => entry.generateTextMessage()).join('\n');
+      expect(log, contains('/me'));
+      expect(log, isNot(contains('secret-')));
     });
   });
 }

@@ -8,12 +8,20 @@ import 'package:talker_dio_logger/talker_dio_logger.dart';
 class DioFactory {
   DioFactory._();
 
+  static const _bearerPrefix = 'Bearer ';
+
+  /// Endpoints that carry credentials or tokens in the body: never logged.
+  static const _unloggedPaths = {'auth/login', 'auth/social'};
+
+
+  /// [onUnauthorized] receives the token of the rejected request. It is not called
+  /// for requests sent without a token, such as a failed sign-in.
   static Dio create({
     required String baseUrl,
     Duration connectTimeout = const Duration(seconds: 10),
     Duration receiveTimeout = const Duration(seconds: 60),
     Future<String> Function()? getToken,
-    void Function()? onUnauthorized,
+    void Function(String token)? onUnauthorized,
     Talker? talker,
     Future<String?> Function()? getFamilyId,
   }) {
@@ -36,7 +44,7 @@ class DioFactory {
             try {
               final token = await getToken();
               if (token.isNotEmpty) {
-                options.headers[HttpHeaders.authorizationHeader] = 'Bearer $token';
+                options.headers[HttpHeaders.authorizationHeader] = '$_bearerPrefix$token';
               } else {
                 talker?.warning('HTTP client: auth token is empty');
               }
@@ -55,8 +63,9 @@ class DioFactory {
           return handler.next(options);
         },
         onError: (e, handler) {
-          if (e.response?.statusCode == 401) {
-            onUnauthorized?.call();
+          final authorization = e.requestOptions.headers[HttpHeaders.authorizationHeader];
+          if (e.response?.statusCode == 401 && authorization is String && authorization.startsWith(_bearerPrefix)) {
+            onUnauthorized?.call(authorization.substring(_bearerPrefix.length));
           }
           return handler.next(e);
         },
@@ -67,11 +76,15 @@ class DioFactory {
       dio.interceptors.add(
         TalkerDioLogger(
           talker: talker,
-          settings: const TalkerDioLoggerSettings(
+          settings: TalkerDioLoggerSettings(
             printRequestHeaders: true,
             printResponseData: true,
             printResponseHeaders: false,
             printErrorData: true,
+            hiddenHeaders: const {HttpHeaders.authorizationHeader},
+            requestFilter: (options) => !_unloggedPaths.contains(options.path),
+            responseFilter: (response) => !_unloggedPaths.contains(response.requestOptions.path),
+            errorFilter: (e) => !_unloggedPaths.contains(e.requestOptions.path),
           ),
         ),
       );

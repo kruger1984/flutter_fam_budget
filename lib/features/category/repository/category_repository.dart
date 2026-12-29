@@ -22,7 +22,7 @@ class CategoryRepository {
 
   Future<Category> create({required String name, AppIcon? icon, String? color, int? parentId}) async {
     try {
-      final response = await _api.post(path: 'categories', body: {
+      final response = await _api.post(path: 'v1/categories', body: {
         'name': name,
         'icon': icon?.backendValue,
         'color': color,
@@ -51,7 +51,7 @@ class CategoryRepository {
       };
       if (color != null) requestData['color'] = color;
 
-      final response = await _api.put(path: 'categories/$id', data: requestData);
+      final response = await _api.put(path: 'v1/categories/$id', data: requestData);
 
       final Map<String, dynamic> data = response['data'];
       final familyId = await _cache.getRaw(namespace: 'auth', key: 'active_family_id');
@@ -84,7 +84,7 @@ class CategoryRepository {
 
     try {
       _talker.debug('🏠 request get categories from API');
-      final response = await _api.get(path: 'categories');
+      final response = await _api.get(path: 'v1/categories');
       final List<dynamic> data = response['data'];
 
       await _cache.putRaw(
@@ -103,7 +103,7 @@ class CategoryRepository {
 
   Future<void> delete(int id) async {
     try {
-      await _api.delete(path: 'categories/$id');
+      await _api.delete(path: 'v1/categories/$id');
       final familyId = await _cache.getRaw(namespace: 'auth', key: 'active_family_id');
       if (familyId != null) {
         await _cache.remove(namespace: 'categories', key: 'family_$familyId');

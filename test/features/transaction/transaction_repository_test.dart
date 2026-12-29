@@ -95,7 +95,7 @@ void main() {
         ],
       };
 
-      when(() => mockApi.get(path: 'transactions')).thenAnswer((_) async => mockJsonResponse);
+      when(() => mockApi.get(path: 'v1/transactions')).thenAnswer((_) async => mockJsonResponse);
 
       final result = await repository.getList();
 
@@ -104,7 +104,7 @@ void main() {
       expect(result[1].type, TransactionType.transfer);
       expect(result[1].targetAmount, 41000);
 
-      verify(() => mockApi.get(path: 'transactions')).called(1);
+      verify(() => mockApi.get(path: 'v1/transactions')).called(1);
       verify(
         () => mockCache.putRaw(
           namespace: 'transactions',
@@ -137,7 +137,7 @@ void main() {
 
       when(
         () => mockApi.post(
-          path: 'transactions',
+          path: 'v1/transactions',
           body: any(named: 'body'),
         ),
       ).thenAnswer((_) async => mockJsonResponse);
@@ -154,7 +154,7 @@ void main() {
       expect(result.id, 103);
       verify(
         () => mockApi.post(
-          path: 'transactions',
+          path: 'v1/transactions',
           body: any(named: 'body'),
         ),
       ).called(1);
@@ -184,7 +184,7 @@ void main() {
 
       when(
         () => mockApi.put(
-          path: 'transactions/103',
+          path: 'v1/transactions/103',
           data: any(named: 'data'),
         ),
       ).thenAnswer((_) async => mockJsonResponse);
@@ -206,7 +206,7 @@ void main() {
 
       verify(
         () => mockApi.put(
-          path: 'transactions/103',
+          path: 'v1/transactions/103',
           data: any(named: 'data'),
         ),
       ).called(1);
@@ -226,14 +226,14 @@ void main() {
         ],
       };
 
-      when(() => mockApi.get(path: 'transactions?account=1')).thenAnswer((_) async => mockJsonResponse);
+      when(() => mockApi.get(path: 'v1/transactions?account=1')).thenAnswer((_) async => mockJsonResponse);
 
       final result = await repository.getListByAccount(1);
 
       expect(result.length, 1);
       expect(result.first.accountId, 1);
 
-      verify(() => mockApi.get(path: 'transactions?account=1')).called(1);
+      verify(() => mockApi.get(path: 'v1/transactions?account=1')).called(1);
       verify(
         () => mockCache.putRaw(
           namespace: 'transactions',
@@ -251,7 +251,7 @@ void main() {
 
       await repository.delete(tTransaction);
 
-      verify(() => mockApi.delete(path: 'transactions/101')).called(1);
+      verify(() => mockApi.delete(path: 'v1/transactions/101')).called(1);
 
       verify(() => mockCache.remove(namespace: 'transactions', key: 'family_$familyId')).called(1);
       verify(() => mockCache.remove(namespace: 'accounts', key: 'user_accounts_family_$familyId')).called(1);

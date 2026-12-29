@@ -48,7 +48,7 @@ class TransactionRepository {
   }) async {
     try {
       final response = await _api.post(
-        path: 'transactions',
+        path: 'v1/transactions',
         body: {
           'type': type.name,
           'amount': amount,
@@ -87,7 +87,7 @@ class TransactionRepository {
   }) async {
     try {
       final response = await _api.put(
-        path: 'transactions/$id',
+        path: 'v1/transactions/$id',
         data: {
           'type': type.name,
           'amount': amount,
@@ -128,7 +128,7 @@ class TransactionRepository {
 
     try {
       _talker.debug('🏠 request get transactions for account $accountId from API');
-      final response = await _api.get(path: 'transactions?account=$accountId');
+      final response = await _api.get(path: 'v1/transactions?account=$accountId');
       final List<dynamic> data = response['data'];
 
       await _cache.putRaw(
@@ -164,7 +164,7 @@ class TransactionRepository {
 
     try {
       _talker.debug('🏠 request get user transactions from API');
-      final response = await _api.get(path: 'transactions');
+      final response = await _api.get(path: 'v1/transactions');
       final List<dynamic> data = response['data'];
 
       if (familyId != null) {
@@ -185,7 +185,7 @@ class TransactionRepository {
 
   Future<void> delete(Transaction transaction) async {
     try {
-      await _api.delete(path: 'transactions/${transaction.id}');
+      await _api.delete(path: 'v1/transactions/${transaction.id}');
 
       await _clearCache(accountId: transaction.accountId, targetAccountId: transaction.targetAccountId);
     } catch (e, st) {

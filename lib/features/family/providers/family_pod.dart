@@ -1,3 +1,5 @@
+import 'package:family_budget/core/api/api_exception.dart';
+import 'package:family_budget/features/family/models/famil_exception.dart';
 import 'package:family_budget/features/family/models/family.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -6,7 +8,10 @@ import '../repository/family_repository.dart';
 
 part 'family_pod.g.dart';
 
-@Riverpod(keepAlive: true)
+/// The user retries with a button, so Riverpod must not retry in the background.
+Duration? _noRetry(int retryCount, Object error) => null;
+
+@Riverpod(keepAlive: true, retry: _noRetry)
 class FamilyNotifier extends _$FamilyNotifier {
   @override
   FutureOr<Family?> build() async {
@@ -22,6 +27,10 @@ class FamilyNotifier extends _$FamilyNotifier {
 
     try {
       return await repository.getFamily(id);
+    } on ApiException catch (e) {
+      // The session has ended or the user is no longer in this family.
+      if (const [401, 403, 404].contains(e.code)) return null;
+      throw FamilyUnavailableException();
     } catch (e) {
       return null;
     }
@@ -66,7 +75,7 @@ class FamilyNotifier extends _$FamilyNotifier {
 }
 
 
-@riverpod
+@Riverpod(retry: _noRetry)
 Future<List<Family>> userFamiliesList(Ref ref) async {
   final repository = ref.watch(familyRepositoryProvider);
   return repository.getList();

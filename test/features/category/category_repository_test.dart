@@ -56,7 +56,7 @@ void main() {
         },
       };
 
-      when(() => mockApi.post(path: 'categories', body: any<dynamic>(named: 'body')))
+      when(() => mockApi.post(path: 'v1/categories', body: any<dynamic>(named: 'body')))
           .thenAnswer((_) async => mockJsonResponse);
       when(() => mockCache.getRaw(namespace: 'auth', key: 'active_family_id'))
           .thenAnswer((_) async => '11');
@@ -72,7 +72,7 @@ void main() {
       expect(result.id, 1);
       expect(result.name, 'Нова категорія');
 
-      verify(() => mockApi.post(path: 'categories', body: any<dynamic>(named: 'body'))).called(1);
+      verify(() => mockApi.post(path: 'v1/categories', body: any<dynamic>(named: 'body'))).called(1);
       verify(() => mockCache.remove(namespace: 'categories', key: 'family_11')).called(1);
     });
 
@@ -89,14 +89,14 @@ void main() {
           .thenAnswer((_) async => familyId);
       when(() => mockCache.getRaw(namespace: 'categories', key: 'family_$familyId'))
           .thenAnswer((_) async => null); // Кеш пустий
-      when(() => mockApi.get(path: 'categories'))
+      when(() => mockApi.get(path: 'v1/categories'))
           .thenAnswer((_) async => mockJsonResponse);
 
       final result = await repository.getList();
 
       expect(result.length, 1);
       expect(result.first.name, 'Транспорт');
-      verify(() => mockApi.get(path: 'categories')).called(1);
+      verify(() => mockApi.get(path: 'v1/categories')).called(1);
       verify(() => mockCache.putRaw(
         namespace: 'categories',
         key: 'family_$familyId',
@@ -138,14 +138,14 @@ void main() {
           .thenAnswer((_) async => familyId);
       when(() => mockCache.getRaw(namespace: 'categories', key: 'family_$familyId'))
           .thenAnswer((_) async => brokenCachedValue);
-      when(() => mockApi.get(path: 'categories'))
+      when(() => mockApi.get(path: 'v1/categories'))
           .thenAnswer((_) async => mockJsonResponse);
 
       final result = await repository.getList();
 
       expect(result.length, 1);
       expect(result.first.name, 'Транспорт');
-      verify(() => mockApi.get(path: 'categories')).called(1);
+      verify(() => mockApi.get(path: 'v1/categories')).called(1);
       verify(() => mockCache.putRaw(
         namespace: 'categories',
         key: 'family_$familyId',
@@ -162,7 +162,7 @@ void main() {
 
       await repository.delete(1);
 
-      verify(() => mockApi.delete(path: 'categories/1')).called(1);
+      verify(() => mockApi.delete(path: 'v1/categories/1')).called(1);
       verify(() => mockCache.remove(namespace: 'categories', key: 'family_11')).called(1);
     });
   });

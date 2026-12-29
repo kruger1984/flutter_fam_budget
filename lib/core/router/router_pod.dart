@@ -1,12 +1,15 @@
 import 'package:family_budget/features/account/manage_account_screen.dart';
 import 'package:family_budget/features/category/manage_category_screen.dart';
 import 'package:family_budget/features/family/family_gate_screen.dart';
+import 'package:family_budget/features/family/family_unavailable_screen.dart';
+import 'package:family_budget/features/family/models/famil_exception.dart';
 import 'package:family_budget/features/family/providers/family_pod.dart';
 import 'package:family_budget/features/home/home_screen.dart';
 import 'package:family_budget/features/home/place_holder_screen.dart';
 import 'package:family_budget/features/transaction/transaction_screen.dart';
 import 'package:family_budget/shared/widgets/main_scaffold.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -20,7 +23,10 @@ part 'router_pod.g.dart';
 
 @riverpod
 GoRouter router(Ref ref) {
-  final authState = ref.watch(authProvider);
+  // Selected values do not change while a sign-in is running or fails, so the router
+  // is not recreated and the login screen stays mounted to show the error.
+  final session = ref.watch(authProvider.select((auth) => auth.value));
+  final isRestoringSession = ref.watch(authProvider.select((auth) => auth.isLoading && !auth.hasValue && !auth.hasError));
   final familyState = ref.watch(familyProvider);
 
   return GoRouter(
@@ -29,15 +35,17 @@ GoRouter router(Ref ref) {
     redirect: (context, state) {
       final isLoggingIn = state.matchedLocation == '/login';
       final isAtGate = state.matchedLocation == '/gate';
+      final isUnavailable = state.matchedLocation == '/unavailable';
       final isPayment = state.matchedLocation.startsWith('/payment');
 
-      if (authState.isLoading) return null;
-
-      final session = authState.asData?.value;
+      if (isRestoringSession) return null;
 
       if (session == null) return isLoggingIn ? null : '/login';
 
       if (isLoggingIn) return '/';
+
+      // Checked before isLoading: the error is kept while a retry is running.
+      if (familyState.error is FamilyUnavailableException) return isUnavailable ? null : '/unavailable';
 
       if (familyState.isLoading) return null;
 
@@ -45,7 +53,7 @@ GoRouter router(Ref ref) {
 
       if (family == null) return (isAtGate || isPayment) ? null : '/gate';
 
-      if (isAtGate) return '/';
+      if (isAtGate || isUnavailable) return '/';
 
       return null;
     },
@@ -53,6 +61,7 @@ GoRouter router(Ref ref) {
     routes: [
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(path: '/gate', builder: (context, state) => const FamilyGateScreen()),
+      GoRoute(path: '/unavailable', builder: (context, state) => const FamilyUnavailableScreen()),
       GoRoute(path: '/payment', builder: (context, state) => const PaymentScreen()),
       GoRoute(
         path: '/payment/thanks',
