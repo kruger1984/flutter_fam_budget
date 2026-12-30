@@ -1,11 +1,26 @@
 import 'package:family_budget/features/account/models/currency.dart';
 import 'package:family_budget/features/account/providers/account_pod.dart';
+import 'package:family_budget/features/account/repository/account_repository.dart';
+import 'package:family_budget/features/auth/providers/auth_provider.dart';
 import 'package:family_budget/features/transaction/models/transaction.dart';
 import 'package:family_budget/features/transaction/models/transaction_type.dart';
 import 'package:family_budget/features/transaction/repository/transaction_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'transaction_pod.g.dart';
+
+/// What was sent to the server. Tells whether a record in the list is the one that was left without an answer.
+typedef TransactionDraft = ({
+  TransactionType type,
+  int amount,
+  Currency currency,
+  int accountId,
+  int? categoryId,
+  int? targetAccountId,
+  int? targetAmount,
+  String description,
+  DateTime? occurredAt,
+});
 
 /// The user retries with a button, so Riverpod must not retry in the background.
 Duration? _noRetry(int retryCount, Object error) => null;
@@ -24,6 +39,34 @@ class FamilyTransactionNotifier extends _$FamilyTransactionNotifier {
     final transactions = await ref.read(transactionRepositoryProvider).getList(refresh: true);
     if (!ref.mounted) return;
     state = AsyncData(_newestFirst(transactions));
+  }
+
+  /// Whether the server has saved [draft], though it did not answer. [knownIds] were in the list before sending.
+  /// Throws when the list cannot be loaded.
+  Future<bool> isSaved(TransactionDraft draft, Set<int> knownIds) async {
+    await refresh();
+    if (!ref.mounted) return false;
+
+    final userId = ref.read(currentUserProvider)?.id;
+    final isFound = (state.value ?? []).any(
+      (tx) =>
+          !knownIds.contains(tx.id) &&
+          (userId == null || tx.userId == userId) &&
+          tx.type == draft.type &&
+          tx.amount == draft.amount &&
+          tx.accountId == draft.accountId &&
+          tx.categoryId == draft.categoryId &&
+          tx.targetAccountId == draft.targetAccountId &&
+          (draft.targetAmount == null || tx.receivedAmount == draft.targetAmount) &&
+          (tx.description ?? '') == draft.description,
+    );
+    if (isFound) {
+      ref.invalidate(accountProvider);
+      for (final id in [draft.accountId, ?draft.targetAccountId]) {
+        ref.invalidate(transactionProvider(id));
+      }
+    }
+    return isFound;
   }
 
   List<Transaction> _newestFirst(List<Transaction> transactions) {
@@ -57,18 +100,21 @@ class TransactionNotifier extends _$TransactionNotifier {
   }) {
     return _mutate(
       accountIds: [targetAccountId],
-      request: (repository) => repository.create(
-        type: type,
-        amount: amount,
-        accountId: accountId,
-        currency: currency,
-        categoryId: categoryId,
-        targetAccountId: targetAccountId,
-        targetAmount: targetAmount,
-        targetCurrency: targetCurrency,
-        description: description,
-        occurredAt: occurredAt,
-      ),
+      request: (repository) async {
+        await repository.create(
+          type: type,
+          amount: amount,
+          accountId: accountId,
+          currency: currency,
+          categoryId: categoryId,
+          targetAccountId: targetAccountId,
+          targetAmount: targetAmount,
+          targetCurrency: targetCurrency,
+          description: description,
+          occurredAt: occurredAt,
+        );
+        await ref.read(accountRepositoryProvider).saveLastUsedId(accountId);
+      },
     );
   }
 

@@ -73,6 +73,8 @@ void main() {
     transactionRepository = MockTransactionRepository();
     notifications = FakeNotificationService();
     when(() => accountRepository.getList()).thenAnswer((_) async => [cash, card, dollars]);
+    when(() => accountRepository.getLastUsedId()).thenAnswer((_) async => null);
+    when(() => accountRepository.saveLastUsedId(any())).thenAnswer((_) async {});
     when(() => categoryRepository.getList()).thenAnswer((_) async => categories);
     when(() => transactionRepository.getList()).thenAnswer((_) async => []);
     when(() => transactionRepository.getListByAccount(any())).thenAnswer((_) async => [expense]);
@@ -262,14 +264,154 @@ void main() {
     expect(saveButton(tester).onPressed, isNotNull);
   });
 
-  testWidgets('без відповіді сервера форма попереджає про можливий дубль', (tester) async {
-    when(create).thenAnswer((_) async => throw ApiException('timeout', null));
+  group('без відповіді сервера', () {
+    final saved = expense.copyWith(id: 6, amount: 10000, accountId: 1);
+
+    void answerList(List<Transaction>? list) => when(
+      () => transactionRepository.getList(refresh: true),
+    ).thenAnswer((_) async => list ?? (throw ApiException('offline', null)));
+
+    setUp(() => when(create).thenAnswer((_) async => throw ApiException('timeout', null)));
+
+    Future<void> submit(WidgetTester tester) async {
+      await tester.tap(find.text('Додати витрату'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('знайдений у списку запис вважається доданим', (tester) async {
+      answerList([saved]);
+      await openForm(tester);
+      await fillExpense(tester);
+      await submit(tester);
+
+      expect(notifications.messages, ['Витрату додано']);
+      expect(form(), findsNothing);
+    });
+
+    testWidgets('такий самий давніший запис не вважається новим', (tester) async {
+      when(() => transactionRepository.getList()).thenAnswer((_) async => [saved]);
+      answerList([saved]);
+      await openForm(tester);
+      await fillExpense(tester);
+      await submit(tester);
+
+      expect(find.textContaining('цього запису поки немає'), findsOneWidget);
+      expect(notifications.messages, isEmpty);
+    });
+
+    testWidgets('повторна спроба спершу шукає запис і не створює дубль', (tester) async {
+      answerList(null);
+      await openForm(tester);
+      await fillExpense(tester);
+      await submit(tester);
+      expect(find.textContaining('невідомо, чи запис збережено'), findsOneWidget);
+
+      await submit(tester);
+      verify(create).called(1);
+
+      answerList([saved]);
+      await submit(tester);
+      verifyNever(create);
+      expect(notifications.messages, ['Витрату додано']);
+      expect(form(), findsNothing);
+    });
+
+    testWidgets('повторна спроба надсилає запис, якого в списку немає', (tester) async {
+      answerList([]);
+      await openForm(tester);
+      await fillExpense(tester);
+      await submit(tester);
+      when(create).thenAnswer((_) async => saved);
+      await submit(tester);
+
+      verify(create).called(2);
+      expect(form(), findsNothing);
+    });
+
+    testWidgets('змінений після збою запис не губиться', (tester) async {
+      answerList(null);
+      await openForm(tester);
+      await fillExpense(tester);
+      await submit(tester);
+
+      answerList([saved]);
+      await tester.enterText(field('Сума'), '200');
+      await submit(tester);
+      expect(find.textContaining(RegExp('Попередній запис на 100,00.₴ уже збережено')), findsOneWidget);
+      verify(create).called(1);
+
+      when(create).thenAnswer((_) async => saved);
+      await submit(tester);
+      verify(create).called(1);
+      expect(form(), findsNothing);
+    });
+  });
+
+  testWidgets('під час збереження поля не відкриваються, а форма потім закривається', (tester) async {
+    final response = Completer<Transaction>();
+    when(create).thenAnswer((_) => response.future);
     await openForm(tester);
     await fillExpense(tester);
     await tester.tap(find.text('Додати витрату'));
-    await tester.pumpAndSettle();
+    await tester.pump();
 
-    expect(find.textContaining('Перевір, чи немає цього запису'), findsOneWidget);
+    await tester.tap(find.text('Продукти'), warnIfMissed: false);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isFalse);
+
+    response.complete(expense);
+    await tester.pumpAndSettle();
+    expect(form(), findsNothing);
+  });
+
+  group('помилку видно над клавіатурою', () {
+    for (final (size, textScale) in [(const Size(360, 740), 1.0), (const Size(360, 640), 1.3), (const Size(360, 740), 2.0)]) {
+      testWidgets('категорія, ${size.height.toInt()} px, шрифт $textScale', (tester) async {
+        tester.view.viewInsets = const FakeViewPadding(bottom: 290);
+        await openForm(tester, size: size, textScale: textScale);
+        await tester.enterText(field('Сума'), '100');
+        await tester.tap(find.text('Додати витрату'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Обери категорію').hitTestable(), findsOneWidget);
+        expect(tester.testTextInput.isVisible, isFalse);
+      });
+    }
+
+    testWidgets('сума зарахування отримує фокус', (tester) async {
+      tester.view.viewInsets = const FakeViewPadding(bottom: 290);
+      await openForm(tester, type: TransactionType.transfer, size: const Size(360, 740));
+      await tester.enterText(field('Сума'), '100');
+      await pick(tester, 'Не обрано', 'Готівка · особистий');
+      await tester.tap(find.text('Додати переказ'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Введи суму').hitTestable(), findsOneWidget);
+      final input = find.descendant(of: field('Буде зараховано'), matching: find.byType(EditableText));
+      expect(tester.widget<EditableText>(input).focusNode.hasFocus, isTrue);
+    });
+  });
+
+  group('останній використаний рахунок', () {
+    testWidgets('підставляється в новий запис і запам\'ятовується', (tester) async {
+      when(() => accountRepository.getLastUsedId()).thenAnswer((_) async => 2);
+      when(create).thenAnswer((_) async => expense);
+      await openForm(tester);
+      expect(find.text('Картка'), findsOneWidget);
+
+      await fillExpense(tester);
+      await tester.tap(find.text('Додати витрату'));
+      await tester.pumpAndSettle();
+      verify(() => accountRepository.saveLastUsedId(2)).called(1);
+    });
+
+    testWidgets('якщо його вже немає, береться перший', (tester) async {
+      when(() => accountRepository.getLastUsedId()).thenAnswer((_) async => 99);
+      await openForm(tester);
+      expect(find.text('Готівка'), findsOneWidget);
+      expect(find.textContaining('недоступний'), findsNothing);
+    });
   });
 
   testWidgets('під час збереження форму не можна закрити чи надіслати двічі', (tester) async {

@@ -107,6 +107,22 @@ class AccountRepository {
     }
   }
 
+  /// The account of the latest record made on this phone. Each family has its own.
+  Future<int?> getLastUsedId() async {
+    final familyId = await _cache.getRaw(namespace: 'auth', key: 'active_family_id');
+    if (familyId == null) return null;
+
+    final id = await _cache.getRaw(namespace: 'accounts', key: 'last_used_family_$familyId');
+    return id is int ? id : null;
+  }
+
+  Future<void> saveLastUsedId(int id) async {
+    final familyId = await _cache.getRaw(namespace: 'auth', key: 'active_family_id');
+    if (familyId == null) return;
+
+    await _cache.putRaw(namespace: 'accounts', key: 'last_used_family_$familyId', value: id);
+  }
+
   Future<void> delete(int id) async {
     try {
       await _api.delete(path: 'v1/accounts/$id');

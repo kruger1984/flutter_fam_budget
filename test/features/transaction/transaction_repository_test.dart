@@ -1,4 +1,5 @@
 import 'package:family_budget/core/api/api_client.dart';
+import 'package:family_budget/core/api/api_exception.dart';
 import 'package:family_budget/core/cache/app_cache.dart';
 import 'package:family_budget/features/account/models/currency.dart';
 import 'package:family_budget/features/transaction/models/transaction.dart';
@@ -326,5 +327,26 @@ void main() {
     expect(result.single.id, 101);
     verify(() => mockCache.remove(namespace: 'transactions', key: 'account_1')).called(1);
     verify(() => mockCache.remove(namespace: 'transactions', key: 'account_2')).called(1);
+  });
+
+  group('кеш після невдалого створення', () {
+    Future<void> createWithError(Object error) async {
+      when(() => mockApi.post(path: any(named: 'path'), body: any(named: 'body'))).thenAnswer((_) async => throw error);
+      await expectLater(
+        repository.create(type: TransactionType.expense, amount: 100, accountId: 1, currency: Currency.uah),
+        throwsA(error),
+      );
+    }
+
+    test('без відповіді сервера очищується, бо запис міг зберегтися', () async {
+      await createWithError(ApiException('timeout', null));
+      verify(() => mockCache.remove(namespace: 'transactions', key: 'family_$familyId')).called(1);
+      verify(() => mockCache.remove(namespace: 'transactions', key: 'account_1')).called(1);
+    });
+
+    test('після відмови сервера лишається', () async {
+      await createWithError(ApiException('invalid', 422));
+      verifyNever(() => mockCache.remove(namespace: 'transactions', key: any(named: 'key')));
+    });
   });
 }
