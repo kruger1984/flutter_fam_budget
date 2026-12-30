@@ -63,6 +63,7 @@ class _CreateOrEditTransactionSheetState extends ConsumerState<CreateOrEditTrans
   /// Limits of the API.
   static const _maxAmount = 2147483647;
   static const _maxDescriptionLength = 255;
+  static const _checkTimeout = Duration(seconds: 10);
 
   final _formKey = GlobalKey<FormState>();
   final _amountFocus = FocusNode();
@@ -83,8 +84,12 @@ class _CreateOrEditTransactionSheetState extends ConsumerState<CreateOrEditTrans
 
   bool _wasSubmitted = false;
   bool _isSaving = false;
+  bool _isChecking = false;
   bool _isDeleting = false;
   String? _error;
+
+  /// The record that was sent but got no answer, and what was in the list before it.
+  ({TransactionDraft draft, Set<int> knownIds})? _unconfirmed;
 
   bool get _isEditing => widget.transaction != null;
   bool get _isBusy => _isSaving || _isDeleting;
@@ -124,8 +129,9 @@ class _CreateOrEditTransactionSheetState extends ConsumerState<CreateOrEditTrans
 
   Future<void> _submit({required Account? account, required Account? targetAccount, required Category? category}) async {
     setState(() => _wasSubmitted = true);
-    if (!_formKey.currentState!.validate()) {
-      if (_validateAmount(_amountController.text) != null) _amountFocus.requestFocus();
+    final invalidFields = _formKey.currentState!.validateGranularly();
+    if (invalidFields.isNotEmpty) {
+      _showFirstError(invalidFields);
       return;
     }
 
@@ -138,14 +144,32 @@ class _CreateOrEditTransactionSheetState extends ConsumerState<CreateOrEditTrans
     final categoryId = _isTransfer ? null : category?.id;
     final description = _descriptionController.text.trim();
     final previous = widget.transaction;
+    final draft = (
+      type: _type,
+      amount: amount,
+      currency: account!.currency,
+      accountId: account.id,
+      categoryId: categoryId,
+      targetAccountId: target?.id,
+      targetAmount: targetAmount,
+      description: description,
+      occurredAt: _date,
+    );
 
     setState(() {
       _isSaving = true;
       _error = null;
     });
 
+    if (_unconfirmed != null && !await _canSendAgain(draft)) {
+      if (mounted) setState(() => _isSaving = false);
+      return;
+    }
+    if (!mounted) return;
+    final knownIds = ref.read(familyTransactionProvider).value?.map((tx) => tx.id).toSet();
+
     try {
-      final notifier = ref.read(transactionProvider(account!.id).notifier);
+      final notifier = ref.read(transactionProvider(account.id).notifier);
       if (previous == null) {
         await notifier.createTransaction(
           type: _type,
@@ -175,10 +199,90 @@ class _CreateOrEditTransactionSheetState extends ConsumerState<CreateOrEditTrans
 
       if (mounted) _finish(previous == null ? _type.addedMessage : 'Зміни збережено');
     } catch (e) {
-      if (mounted) setState(() => _error = _describeError(e, isNew: previous == null));
+      if (previous == null && knownIds != null && isUnanswered(e)) {
+        _unconfirmed = (draft: draft, knownIds: knownIds);
+        await _checkUnconfirmed();
+      } else if (mounted) {
+        setState(() => _error = _describeError(e, isNew: previous == null));
+      }
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
+  }
+
+  /// Without an answer the record may still be saved, and adding it again would make a duplicate.
+  Future<void> _checkUnconfirmed() async {
+    switch (await _isUnconfirmedSaved()) {
+      case true:
+        _finish(_unconfirmed!.draft.type.addedMessage);
+      case false:
+        setState(() => _error = 'Сервер не відповів. У списку цього запису поки немає, спробуй ще раз.');
+      case null:
+        break;
+    }
+  }
+
+  /// Looks for the previous attempt before sending the next one.
+  Future<bool> _canSendAgain(TransactionDraft draft) async {
+    final isSaved = await _isUnconfirmedSaved();
+    if (isSaved == null) return false;
+
+    final sent = _unconfirmed!.draft;
+    _unconfirmed = null;
+    if (!isSaved) return true;
+
+    if (sent == draft) {
+      _finish(sent.type.addedMessage);
+    } else {
+      final amount = sent.amount.toMoney(sent.currency);
+      setState(() => _error = 'Попередній запис на $amount уже збережено. Натисни ще раз, якщо це окремий запис.');
+    }
+    return false;
+  }
+
+  /// Null when it is still unknown (the form says so) or the form is gone.
+  Future<bool?> _isUnconfirmedSaved() async {
+    final (:draft, :knownIds) = _unconfirmed!;
+    if (!mounted) return null;
+
+    setState(() => _isChecking = true);
+    try {
+      final isSaved = await ref.read(familyTransactionProvider.notifier).isSaved(draft, knownIds).timeout(_checkTimeout);
+      return mounted ? isSaved : null;
+    } catch (_) {
+      // The repository has already logged the error.
+      if (mounted) {
+        setState(
+          () => _error = 'Сервер не відповів, тож невідомо, чи запис збережено. Спробуй ще раз: спершу форма пошукає його у списку.',
+        );
+      }
+      return null;
+    } finally {
+      if (mounted) setState(() => _isChecking = false);
+    }
+  }
+
+  /// The keyboard or a large font can hide the field, and then the button seems broken.
+  void _showFirstError(Set<FormFieldState<Object?>> fields) {
+    double topOf(FormFieldState<Object?> field) => (field.context.findRenderObject()! as RenderBox).localToGlobal(Offset.zero).dy;
+    final first = fields.reduce((a, b) => topOf(a) <= topOf(b) ? a : b);
+
+    if (first is FormFieldState<String>) {
+      (_validateAmount(_amountController.text) != null ? _amountFocus : _targetAmountFocus).requestFocus();
+    } else {
+      FocusManager.instance.primaryFocus?.unfocus();
+    }
+
+    // The text of the error takes its place only in the next frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!first.mounted) return;
+      Scrollable.ensureVisible(
+        first.context,
+        alignment: 0.5,
+        duration: MediaQuery.disableAnimationsOf(first.context) ? Duration.zero : const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+      );
+    });
   }
 
   Future<void> _delete(Transaction transaction) async {
@@ -223,13 +327,13 @@ class _CreateOrEditTransactionSheetState extends ConsumerState<CreateOrEditTrans
 
   /// The technical details are already in the log of the repository.
   String _describeError(Object error, {required bool isNew}) {
-    final code = error is ApiException ? error.code : null;
     // Without an answer it is unknown whether the server has saved the record.
-    if (code is! int || code == 0) {
+    if (isUnanswered(error)) {
       return isNew
           ? 'Сервер не відповів. Перевір, чи немає цього запису в списку, перш ніж додавати ще раз.'
           : 'Сервер не відповів. Перевір інтернет і спробуй ще раз.';
     }
+    final code = (error as ApiException).code as int;
     if (code == 404) return 'Цього запису вже немає. Можливо, його видалив хтось із сім\'ї.';
     if (code == 403) return 'Немає доступу до цього запису або рахунку.';
     if (code >= 500) return 'Сервер зараз не працює. Введене залишиться у формі, спробуй трохи згодом.';
@@ -313,7 +417,10 @@ class _CreateOrEditTransactionSheetState extends ConsumerState<CreateOrEditTrans
     // The server accepts only a category of the same type.
     final categories = (categoriesState.value ?? []).where((c) => c.type == categoryType).toList();
 
-    if (accounts.isNotEmpty) _accountId ??= accounts.first.id;
+    final lastUsedState = ref.watch(lastUsedAccountIdProvider);
+    if (accounts.isNotEmpty && !lastUsedState.isLoading) {
+      _accountId ??= (accounts.where((a) => a.id == lastUsedState.value).firstOrNull ?? accounts.first).id;
+    }
 
     // An account can disappear while the form is open. Then the field becomes empty: another one is never picked silently.
     final account = accounts.where((a) => a.id == _accountId).firstOrNull;
@@ -357,59 +464,66 @@ class _CreateOrEditTransactionSheetState extends ConsumerState<CreateOrEditTrans
                 Flexible(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _TypeSelector(type: _type, onChanged: _isBusy ? null : (type) => setState(() => _type = type)),
-                        const SizedBox(height: 24),
-                        _AmountField(
-                          label: 'Сума',
-                          controller: _amountController,
-                          focusNode: _amountFocus,
-                          autofocus: !_isEditing,
-                          currency: account?.currency,
-                          sign: switch (_type) {
-                            TransactionType.expense => '−',
-                            TransactionType.income => '+',
-                            TransactionType.transfer => null,
-                          },
-                          validator: _validateAmount,
-                        ),
-                        _gap,
-                        ..._accountFields(accountsState, account: account, targetAccount: targetAccount),
-                        if (!_isTransfer) ...[_gap, _categoryField(categoriesState, categories, category, recentCategoryIds)],
-                        _gap,
-                        PickerField(
-                          label: 'Дата',
-                          placeholder: 'Не обрано',
-                          title: _shownDate.toRelativeDay(),
-                          onTap: _isBusy ? null : _pickDate,
-                        ),
-                        _gap,
-                        TextFormField(
-                          controller: _descriptionController,
-                          inputFormatters: [LengthLimitingTextInputFormatter(_maxDescriptionLength)],
-                          textCapitalization: TextCapitalization.sentences,
-                          textInputAction: TextInputAction.done,
-                          decoration: const InputDecoration(
-                            labelText: 'Опис',
-                            hintText: 'Необов\'язково',
-                            border: OutlineInputBorder(),
-                            floatingLabelBehavior: FloatingLabelBehavior.always,
-                          ),
-                        ),
-                        if (_isEditing) ...[
-                          const SizedBox(height: 8),
-                          TextButton(
-                            onPressed: _isBusy ? null : () => _delete(widget.transaction!),
-                            style: TextButton.styleFrom(
-                              foregroundColor: theme.colorScheme.error,
-                              minimumSize: const Size.fromHeight(48),
+                    // A value changed now would not be saved, and an open picker would close instead of the form.
+                    child: ExcludeFocus(
+                      excluding: _isBusy,
+                      child: AbsorbPointer(
+                        absorbing: _isBusy,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _TypeSelector(type: _type, onChanged: _isBusy ? null : (type) => setState(() => _type = type)),
+                            const SizedBox(height: 24),
+                            _AmountField(
+                              label: 'Сума',
+                              controller: _amountController,
+                              focusNode: _amountFocus,
+                              autofocus: !_isEditing,
+                              currency: account?.currency,
+                              sign: switch (_type) {
+                                TransactionType.expense => '−',
+                                TransactionType.income => '+',
+                                TransactionType.transfer => null,
+                              },
+                              validator: _validateAmount,
                             ),
-                            child: Text(_isDeleting ? 'Видаляємо…' : 'Видалити запис'),
-                          ),
-                        ],
-                      ],
+                            _gap,
+                            ..._accountFields(accountsState, account: account, targetAccount: targetAccount),
+                            if (!_isTransfer) ...[_gap, _categoryField(categoriesState, categories, category, recentCategoryIds)],
+                            _gap,
+                            PickerField(
+                              label: 'Дата',
+                              placeholder: 'Не обрано',
+                              title: _shownDate.toRelativeDay(),
+                              onTap: _isBusy ? null : _pickDate,
+                            ),
+                            _gap,
+                            TextFormField(
+                              controller: _descriptionController,
+                              inputFormatters: [LengthLimitingTextInputFormatter(_maxDescriptionLength)],
+                              textCapitalization: TextCapitalization.sentences,
+                              textInputAction: TextInputAction.done,
+                              decoration: const InputDecoration(
+                                labelText: 'Опис',
+                                hintText: 'Необов\'язково',
+                                border: OutlineInputBorder(),
+                                floatingLabelBehavior: FloatingLabelBehavior.always,
+                              ),
+                            ),
+                            if (_isEditing) ...[
+                              const SizedBox(height: 8),
+                              TextButton(
+                                onPressed: _isBusy ? null : () => _delete(widget.transaction!),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: theme.colorScheme.error,
+                                  minimumSize: const Size.fromHeight(48),
+                                ),
+                                child: Text(_isDeleting ? 'Видаляємо…' : 'Видалити запис'),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -419,7 +533,7 @@ class _CreateOrEditTransactionSheetState extends ConsumerState<CreateOrEditTrans
                   child: FilledButton(
                     onPressed: canSubmit ? () => _submit(account: account, targetAccount: targetAccount, category: category) : null,
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                    child: Text(_isSaving ? 'Зберігаємо…' : (_isEditing ? 'Зберегти зміни' : _type.addLabel)),
+                    child: Text(_isChecking ? 'Перевіряємо…' : _isSaving ? 'Зберігаємо…' : (_isEditing ? 'Зберегти зміни' : _type.addLabel)),
                   ),
                 ),
               ],
@@ -460,7 +574,7 @@ class _CreateOrEditTransactionSheetState extends ConsumerState<CreateOrEditTrans
         label: _isTransfer ? 'З рахунку' : 'Рахунок',
         accounts: accounts,
         selected: account,
-        helper: account == null ? 'Попередній рахунок недоступний, обери інший' : null,
+        helper: account == null && _accountId != null ? 'Попередній рахунок недоступний, обери інший' : null,
         validator: () => account == null ? 'Обери рахунок' : null,
         onChanged: (picked) => setState(() {
           _accountId = picked.id;

@@ -10,6 +10,10 @@ part 'account_pod.g.dart';
 /// The user retries with a button, so Riverpod must not retry in the background.
 Duration? _noRetry(int retryCount, Object error) => null;
 
+/// The account of the latest record made on this phone.
+@Riverpod(retry: _noRetry)
+Future<int?> lastUsedAccountId(Ref ref) => ref.watch(accountRepositoryProvider).getLastUsedId();
+
 @Riverpod(retry: _noRetry)
 class AccountNotifier extends _$AccountNotifier {
   @override

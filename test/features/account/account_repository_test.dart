@@ -224,4 +224,17 @@ void main() {
 
     expect(result.single.id, 20);
   });
+
+  test('останній використаний рахунок зберігається окремо для кожної сім\'ї', () async {
+    when(() => mockCache.getRaw(namespace: 'auth', key: 'active_family_id')).thenAnswer((_) async => '11');
+    when(() => mockCache.getRaw(namespace: 'accounts', key: 'last_used_family_11')).thenAnswer((_) async => 7);
+    when(() => mockCache.getRaw(namespace: 'accounts', key: 'last_used_family_12')).thenAnswer((_) async => null);
+
+    await repository.saveLastUsedId(7);
+    verify(() => mockCache.putRaw(namespace: 'accounts', key: 'last_used_family_11', value: 7)).called(1);
+    expect(await repository.getLastUsedId(), 7);
+
+    when(() => mockCache.getRaw(namespace: 'auth', key: 'active_family_id')).thenAnswer((_) async => '12');
+    expect(await repository.getLastUsedId(), isNull);
+  });
 }

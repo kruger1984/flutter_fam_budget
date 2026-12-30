@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:family_budget/core/api/api_client.dart';
+import 'package:family_budget/core/api/api_exception.dart';
 import 'package:family_budget/core/api/http_pod.dart';
 import 'package:family_budget/core/cache/app_cache.dart';
 import 'package:family_budget/core/cache/cache_pods.dart';
@@ -74,6 +75,8 @@ class TransactionRepository {
       return transaction;
     } catch (e, st) {
       _talker.error('TransactionRepository: failed to create transaction', e, st);
+      // The change may be saved, so the cached lists can no longer be trusted.
+      if (isUnanswered(e)) await _clearCache([accountId, targetAccountId]);
       rethrow;
     }
   }
@@ -118,6 +121,7 @@ class TransactionRepository {
       return transaction;
     } catch (e, st) {
       _talker.error('TransactionRepository: failed to update transaction id: $id', e, st);
+      if (isUnanswered(e)) await _clearCache([accountId, targetAccountId, previous?.accountId, previous?.targetAccountId]);
       rethrow;
     }
   }
@@ -210,6 +214,7 @@ class TransactionRepository {
       await _clearCache([transaction.accountId, transaction.targetAccountId]);
     } catch (e, st) {
       _talker.error('TransactionRepository: failed to delete transactionId: ${transaction.id}', e, st);
+      if (isUnanswered(e)) await _clearCache([transaction.accountId, transaction.targetAccountId]);
       rethrow;
     }
   }
